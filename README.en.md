@@ -52,20 +52,27 @@ All voice processing runs directly inside your Android phone with zero external 
 
 <table>
   <tr>
-    <td align="center" valign="top" width="33%">
-      <img src="docs/media/ad_05_ram_inteligente_1x1.png" width="280" alt="Smart RAM lifecycle: 107 MB idle, 481 MB active, 117 MB released" /><br />
+    <td align="center" valign="top" width="50%">
+      <img src="docs/media/ad_05_ram_inteligente_1x1.png" width="420" alt="Smart RAM lifecycle: 107 MB idle, 481 MB active, 117 MB released" /><br />
       <strong>Smart RAM Management</strong><br />
       <sub>107 MB idle, 481 MB transcribing, then promptly unloaded after completion.</sub>
     </td>
-    <td align="center" valign="top" width="33%">
-      <img src="docs/media/ad_06_14_idiomas_inline_1x1.png" width="280" alt="14 offline languages plus AUTO inside the keyboard" /><br />
+    <td align="center" valign="top" width="50%">
+      <img src="docs/media/ad_06_14_idiomas_inline_1x1.png" width="420" alt="14 offline languages plus AUTO inside the keyboard" /><br />
       <strong>14 Languages + AUTO</strong><br />
       <sub>Switch languages inline inside the keyboard without opening Settings.</sub>
     </td>
-    <td align="center" valign="top" width="33%">
-      <img src="docs/media/ad_07_open_source_auditavel_1x1.png" width="280" alt="Auditable open source on GitHub and GitLab with zero INTERNET permission" /><br />
+  </tr>
+  <tr>
+    <td align="center" valign="top" width="50%">
+      <img src="docs/media/ad_07_open_source_auditavel_1x1.png" width="420" alt="Auditable open source on GitHub and GitLab with zero INTERNET permission" /><br />
       <strong>Auditable Open Source</strong><br />
       <sub>Inspect every permission and build your own signed APK from GitHub or GitLab.</sub>
+    </td>
+    <td align="center" valign="top" width="50%">
+      <img src="docs/media/ad_08_story_lancamento_9x16.png" height="420" alt="Full showcase of FalaT app and Voice Keyboard transcribing 100% offline with zero cloud" /><br />
+      <strong>Speak. Turn to Text. Zero Cloud.</strong><br />
+      <sub>End-to-end offline speech recognition and text insertion on Android.</sub>
     </td>
   </tr>
 </table>

@@ -52,20 +52,27 @@ Todo o processamento de voz acontece dentro do próprio Android, sem servidores 
 
 <table>
   <tr>
-    <td align="center" valign="top" width="33%">
-      <img src="docs/media/ad_05_ram_inteligente_1x1.png" width="280" alt="Gestão automática de RAM: 107 MB em repouso, 481 MB ativo e 117 MB liberado" /><br />
+    <td align="center" valign="top" width="50%">
+      <img src="docs/media/ad_05_ram_inteligente_1x1.png" width="420" alt="Gestão automática de RAM: 107 MB em repouso, 481 MB ativo e 117 MB liberado" /><br />
       <strong>Gestão Inteligente de RAM</strong><br />
       <sub>107 MB parado, 481 MB transcrevendo e liberação automática ao terminar.</sub>
     </td>
-    <td align="center" valign="top" width="33%">
-      <img src="docs/media/ad_06_14_idiomas_inline_1x1.png" width="280" alt="14 idiomas mais AUTO em um toque direto no teclado" /><br />
+    <td align="center" valign="top" width="50%">
+      <img src="docs/media/ad_06_14_idiomas_inline_1x1.png" width="420" alt="14 idiomas mais AUTO em um toque direto no teclado" /><br />
       <strong>14 Idiomas + AUTO em 1 Toque</strong><br />
       <sub>Troque o idioma no próprio teclado sem abrir configurações.</sub>
     </td>
-    <td align="center" valign="top" width="33%">
-      <img src="docs/media/ad_07_open_source_auditavel_1x1.png" width="280" alt="Código aberto auditável no GitHub e GitLab com ZERO INTERNET no AndroidManifest" /><br />
+  </tr>
+  <tr>
+    <td align="center" valign="top" width="50%">
+      <img src="docs/media/ad_07_open_source_auditavel_1x1.png" width="420" alt="Código aberto auditável no GitHub e GitLab com ZERO INTERNET no AndroidManifest" /><br />
       <strong>Código Aberto Auditável</strong><br />
       <sub>Inspecione permissões e compile seu próprio APK no GitHub ou GitLab.</sub>
+    </td>
+    <td align="center" valign="top" width="50%">
+      <img src="docs/media/ad_08_story_lancamento_9x16.png" height="420" alt="Visão completa do app FalaT e Teclado de Voz transcrevendo 100% offline sem nuvem" /><br />
+      <strong>Fale. Vire Texto. Zero Nuvem.</strong><br />
+      <sub>Do microfone à inserção direta em qualquer aplicativo, tudo offline no Android.</sub>
     </td>
   </tr>
 </table>
