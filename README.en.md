@@ -1,13 +1,140 @@
 <div align="center">
 
-<img src="docs/images/banner_hero_16x9.png" alt="FalaT - 100% Offline Voice Dictation and Keyboard for Android" width="100%" />
+<a href="https://edvan.org/projetos/falat/"><img src="docs/media/banner_hero_16x9.png" alt="FalaT - 100% Offline Voice Dictation and Keyboard for Android" width="100%" /></a>
 
 # FalaT
 
 **100% Offline Voice Dictation and Keyboard for Android.**
 100% On-Device Local Processing. Zero Cloud. Zero `INTERNET` Permission. Zero Accessibility Service. Auditable Open Source.
 
-[Versão em Português (README.md)](README.md) | [Download APK v1.3.0](https://github.com/Edvan-Pinheiro/FalaT/releases/tag/v1.3.0) | [GitLab Mirror](https://gitlab.com/edvan.org/FalaT) | [Official Website (edvan.org)](https://edvan.org) | [MIT License](LICENSE) | [Third-Party Notices](THIRD_PARTY_NOTICES.md)
+**[Download APK v1.3.0 (arm64-v8a)](https://github.com/Edvan-Pinheiro/FalaT/releases/download/v1.3.0/FalaT-v1.3.0-arm64.apk)** · **[Official Page (edvan.org/projetos/falat)](https://edvan.org/projetos/falat/)** · **[Release v1.3.0](https://github.com/Edvan-Pinheiro/FalaT/releases/tag/v1.3.0)** · **[GitLab Mirror](https://gitlab.com/edvan.org/FalaT)** · **[Versão em Português](README.md)** · **[MIT License](LICENSE)**
+
+<br />
+
+| **0 bytes to the cloud** | **14 languages + AUTO** | **107 MB at rest** | **Accent Color v1.3.0** |
+| :---: | :---: | :---: | :---: |
+| No `INTERNET` permission in kernel | Inline picker inside the keyboard | Auto-unloads weights after dictation | 6 presets, HSV picker and dynamic icon |
+
+</div>
+
+---
+
+## Visual Showcase: FalaT in Action
+
+All voice processing runs directly inside your Android phone with zero external servers and zero telemetry. Explore the official visual showcase:
+
+<table>
+  <tr>
+    <td align="center" valign="top" width="50%">
+      <img src="docs/media/ad_01_privacidade_zero_nuvem_1x1.png" width="420" alt="Zero bytes sent to the cloud: 100% offline privacy by architecture" /><br />
+      <strong>Zero Cloud by Architecture</strong><br />
+      <sub>0 bytes leave your device and local history can be turned down to 0 items.</sub>
+    </td>
+    <td align="center" valign="top" width="50%">
+      <img src="docs/media/ad_02_anatomia_teclado_pixel_1x1.png" width="420" alt="FalaT Voice Keyboard anatomy showing inline language picker, live RAM badge, and one-tap speech" /><br />
+      <strong>Built-In Voice Keyboard (282dp)</strong><br />
+      <sub>Inline language switcher, live RAM health badge, and one-tap speech capture.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" valign="top" width="50%">
+      <img src="docs/media/ad_03_imersao_whatsapp_chat_1x1.png" width="420" alt="Dictate directly inside messaging apps without leaving the conversation" /><br />
+      <strong>Direct Chat Dictation</strong><br />
+      <sub>Speak directly inside messaging apps via standard Android InputMethodService.</sub>
+    </td>
+    <td align="center" valign="top" width="50%">
+      <img src="docs/media/ad_04_imersao_notas_email_1x1.png" width="420" alt="Airplane mode dictation for notes and email with zero signal" /><br />
+      <strong>Airplane Mode Ready</strong><br />
+      <sub>Dictate notes, drafts, and emails anywhere with zero network signal.</sub>
+    </td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td align="center" valign="top" width="33%">
+      <img src="docs/media/ad_05_ram_inteligente_1x1.png" width="280" alt="Smart RAM lifecycle: 107 MB idle, 481 MB active, 117 MB released" /><br />
+      <strong>Smart RAM Management</strong><br />
+      <sub>107 MB idle, 481 MB transcribing, then promptly unloaded after completion.</sub>
+    </td>
+    <td align="center" valign="top" width="33%">
+      <img src="docs/media/ad_06_14_idiomas_inline_1x1.png" width="280" alt="14 offline languages plus AUTO inside the keyboard" /><br />
+      <strong>14 Languages + AUTO</strong><br />
+      <sub>Switch languages inline inside the keyboard without opening Settings.</sub>
+    </td>
+    <td align="center" valign="top" width="33%">
+      <img src="docs/media/ad_07_open_source_auditavel_1x1.png" width="280" alt="Auditable open source on GitHub and GitLab with zero INTERNET permission" /><br />
+      <strong>Auditable Open Source</strong><br />
+      <sub>Inspect every permission and build your own signed APK from GitHub or GitLab.</sub>
+    </td>
+  </tr>
+</table>
+
+---
+
+## What is New in v1.3.0: Dynamic Accent Color
+
+Starting with `1.3.0`, customize the highlight color across the app, Voice Keyboard, Floating Bubble, and even your Android launcher icon without restarting:
+
+<table>
+  <tr>
+    <td align="center" valign="top" width="50%">
+      <img src="docs/media/08_ajustes_accent_color.png" width="260" alt="FalaT v1.3.0 Settings showing Accent Color selector with 6 presets and free HSV picker" /><br />
+      <strong>Accent Color Selector in Settings</strong><br />
+      <sub>6 curated presets plus a full HSV color picker with automatic WCAG contrast and safe launcher icon switching via <code>activity-alias</code>.</sub>
+    </td>
+    <td align="center" valign="top" width="50%">
+      <img src="docs/media/09_ime_tema_azul.png" width="260" alt="FalaT Voice Keyboard in Soft Blue theme with two-layer white and blue vector mark" /><br />
+      <strong>Two-Layer Dynamic Brand Mark</strong><br />
+      <sub>The white <code>T</code> + megaphone stay crisp while the two sound wave strokes adapt live to your selected accent alongside the live RAM pill (106 MB).</sub>
+    </td>
+  </tr>
+</table>
+
+---
+
+## Full End-to-End Flow (Real Dark Theme Screenshots)
+
+<table>
+  <tr>
+    <td align="center" valign="top" width="33%">
+      <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="220" alt="FalaT Offline Home screen" /><br />
+      <strong>1. 100% Offline Home</strong><br />
+      <sub>Tap to dictate or import local audio files.</sub>
+    </td>
+    <td align="center" valign="top" width="33%">
+      <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" width="220" alt="FalaT Voice Keyboard with green 107 MB RAM badge" /><br />
+      <strong>2. Idle Keyboard (107 MB)</strong><br />
+      <sub>Locked 282dp height with live green RAM badge.</sub>
+    </td>
+    <td align="center" valign="top" width="33%">
+      <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" width="220" alt="FalaT Voice Keyboard active wave and 481 MB live RAM badge" /><br />
+      <strong>3. Active Wave (481 MB)</strong><br />
+      <sub>60 FPS waveform with live process memory feedback.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" valign="top" width="33%">
+      <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="220" alt="Scrollable inline 15-option speech language picker" /><br />
+      <strong>4. Inline 15-Option Picker</strong><br />
+      <sub>AUTO plus 14 native languages inside the keyboard.</sub>
+    </td>
+    <td align="center" valign="top" width="33%">
+      <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" width="220" alt="Settings screen with live RAM monitor" /><br />
+      <strong>5. Engine Settings</strong><br />
+      <sub>Punctuation, silence stop, RAM policy, bubble, and IME controls.</sub>
+    </td>
+    <td align="center" valign="top" width="33%">
+      <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6.png" width="220" alt="Privacy, history limit, and edvan.org footer" /><br />
+      <strong>6. Privacy and History Limit</strong><br />
+      <sub>Configurable local limit (0 to 50 items) and instant clear.</sub>
+    </td>
+  </tr>
+</table>
+
+<div align="center">
+
+**[Download APK v1.3.0 Now](https://github.com/Edvan-Pinheiro/FalaT/releases/download/v1.3.0/FalaT-v1.3.0-arm64.apk)** · **[Explore Interactive Project Page at edvan.org/projetos/falat](https://edvan.org/projetos/falat/)** · **[Inspect SHA256SUMS.txt](https://github.com/Edvan-Pinheiro/FalaT/releases/download/v1.3.0/SHA256SUMS.txt)**
 
 </div>
 
@@ -96,22 +223,6 @@ Anyone can audit the published release APK directly before installing:
 
 ---
 
-## Real Screenshots (Dark Theme Showcase)
-
-| 100% Offline Home | Voice Keyboard (Idle RAM Pill) | Active Processing (Wave + Live RAM) |
-| :---: | :---: | :---: |
-| <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="240" alt="FalaT Offline Home screen" /> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" width="240" alt="FalaT Voice Keyboard with green 107 MB RAM badge" /> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" width="240" alt="FalaT Voice Keyboard active wave and 481 MB live RAM badge" /> |
-
-| Inline 15-Option Picker | Voice Engine Settings | Privacy, History Limit and Footer |
-| :---: | :---: | :---: |
-| <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="240" alt="Scrollable inline 15-option speech language picker" /> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" width="240" alt="Settings screen with live RAM monitor" /> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6.png" width="240" alt="Privacy, history limit, and edvan.org footer" /> |
-
-| Accent Color Picker (Settings) | Voice Keyboard in Soft Blue |
-| :---: | :---: |
-| <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/7.png" width="240" alt="Accent Color selector at the top of Settings with 6 presets and custom HSV picker" /> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/8.png" width="240" alt="FalaT Voice Keyboard themed in Soft Blue with two-layer white and blue vector mark" /> |
-
----
-
 ## Supported Languages (14 Native Languages + AUTO)
 
 | App Tag | Language | ISO Code | IME Space Label |
@@ -183,5 +294,5 @@ zipalign -c -P 16 4 dist/FalaT-v1.3.0-arm64-aligned.apk
 
 ## License and Credits
 
-Copyright (c) 2026 **Edvan Pinheiro** ([edvan.org](https://edvan.org)).
+Copyright (c) 2026 **Edvan Pinheiro** ([edvan.org/projetos/falat](https://edvan.org/projetos/falat/) · [edvan.org](https://edvan.org)).
 FalaT source code is released under the **MIT License**. See [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for compatible Apache-2.0 and MIT model and library notices (**Cohere Transcribe 2.0 Nano**, **Silero VAD v6.2**, **transcribe.cpp**, and **ggml**).

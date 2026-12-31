@@ -1,13 +1,140 @@
 <div align="center">
 
-<img src="docs/images/banner_hero_16x9.png" alt="FalaT - Ditado e Teclado de Voz 100% Offline para Android" width="100%" />
+<a href="https://edvan.org/projetos/falat/"><img src="docs/media/banner_hero_16x9.png" alt="FalaT - Sua voz vira texto. Sem sair do celular." width="100%" /></a>
 
 # FalaT
 
 **Ditado e Teclado de Voz 100% Offline para Android.**
-Processamento 100% local no dispositivo. Zero nuvem. Zero permissão `INTERNET`. Zero Serviço de Acessibilidade. Código aberto auditável.
+Sua voz vira texto localmente no aparelho. Zero nuvem. Zero permissão `INTERNET`. Zero Serviço de Acessibilidade. Código aberto auditável.
 
-[English README](README.en.md) | [Baixar APK v1.3.0](https://github.com/Edvan-Pinheiro/FalaT/releases/tag/v1.3.0) | [Espelho GitLab](https://gitlab.com/edvan.org/FalaT) | [Site Oficial (edvan.org)](https://edvan.org) | [Licença MIT](LICENSE) | [Avisos de Terceiros](THIRD_PARTY_NOTICES.md)
+**[Baixar APK v1.3.0 (arm64-v8a)](https://github.com/Edvan-Pinheiro/FalaT/releases/download/v1.3.0/FalaT-v1.3.0-arm64.apk)** · **[Página Oficial (edvan.org/projetos/falat)](https://edvan.org/projetos/falat/)** · **[Release v1.3.0](https://github.com/Edvan-Pinheiro/FalaT/releases/tag/v1.3.0)** · **[Espelho GitLab](https://gitlab.com/edvan.org/FalaT)** · **[English README](README.en.md)** · **[Licença MIT](LICENSE)**
+
+<br />
+
+| **0 bytes na nuvem** | **14 idiomas + AUTO** | **107 MB em repouso** | **Accent Color v1.3.0** |
+| :---: | :---: | :---: | :---: |
+| Sem permissão `INTERNET` no kernel | Troca inline sem sair do teclado | Descarrega o motor após ditar | 6 tons suaves, seletor HSV e ícone dinâmico |
+
+</div>
+
+---
+
+## Vitrine Visual: O FalaT em Ação
+
+Todo o processamento de voz acontece dentro do próprio Android, sem servidores intermediários e sem telemetria. Veja os destaques visuais oficiais do projeto:
+
+<table>
+  <tr>
+    <td align="center" valign="top" width="50%">
+      <img src="docs/media/ad_01_privacidade_zero_nuvem_1x1.png" width="420" alt="Sua voz nunca sai do seu celular: 0 bytes enviados para a nuvem" /><br />
+      <strong>Zero Nuvem por Arquitetura</strong><br />
+      <sub>0 bytes enviados para servidores externos e histórico local opcional até 0 itens.</sub>
+    </td>
+    <td align="center" valign="top" width="50%">
+      <img src="docs/media/ad_02_anatomia_teclado_pixel_1x1.png" width="420" alt="Anatomia do Teclado de Voz FalaT com idioma inline, RAM ao vivo e toque único" /><br />
+      <strong>Teclado de Voz Integrado (282dp)</strong><br />
+      <sub>Seletor inline de idioma, selo ao vivo de RAM e ditado em um toque.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" valign="top" width="50%">
+      <img src="docs/media/ad_03_imersao_whatsapp_chat_1x1.png" width="420" alt="Dite no chat sem digitar uma letra: transcrição local dentro do WhatsApp" /><br />
+      <strong>Ditado Direto em Mensageiros</strong><br />
+      <sub>Fale diretamente no chat com inserção nativa via InputMethodService.</sub>
+    </td>
+    <td align="center" valign="top" width="50%">
+      <img src="docs/media/ad_04_imersao_notas_email_1x1.png" width="420" alt="Modo avião. Mente livre: dite notas e e-mails sem sinal e sem nuvem" /><br />
+      <strong>Modo Avião, Mente Livre</strong><br />
+      <sub>Dite notas, roteiros e e-mails mesmo sem conexão ou sinal de rede.</sub>
+    </td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td align="center" valign="top" width="33%">
+      <img src="docs/media/ad_05_ram_inteligente_1x1.png" width="280" alt="Gestão automática de RAM: 107 MB em repouso, 481 MB ativo e 117 MB liberado" /><br />
+      <strong>Gestão Inteligente de RAM</strong><br />
+      <sub>107 MB parado, 481 MB transcrevendo e liberação automática ao terminar.</sub>
+    </td>
+    <td align="center" valign="top" width="33%">
+      <img src="docs/media/ad_06_14_idiomas_inline_1x1.png" width="280" alt="14 idiomas mais AUTO em um toque direto no teclado" /><br />
+      <strong>14 Idiomas + AUTO em 1 Toque</strong><br />
+      <sub>Troque o idioma no próprio teclado sem abrir configurações.</sub>
+    </td>
+    <td align="center" valign="top" width="33%">
+      <img src="docs/media/ad_07_open_source_auditavel_1x1.png" width="280" alt="Código aberto auditável no GitHub e GitLab com ZERO INTERNET no AndroidManifest" /><br />
+      <strong>Código Aberto Auditável</strong><br />
+      <sub>Inspecione permissões e compile seu próprio APK no GitHub ou GitLab.</sub>
+    </td>
+  </tr>
+</table>
+
+---
+
+## Novidades da v1.3.0: Accent Color e Identidade Dinâmica
+
+A partir da versão `1.3.0`, você personaliza a cor de destaque do aplicativo, do Teclado de Voz, da Bolha Flutuante e até do ícone na tela inicial do Android sem reiniciar o app:
+
+<table>
+  <tr>
+    <td align="center" valign="top" width="50%">
+      <img src="docs/media/08_ajustes_accent_color.png" width="260" alt="Tela de Ajustes da v1.3.0 com seletor Accent Color, 6 presets e seletor HSV livre" /><br />
+      <strong>Seletor Accent Color nos Ajustes</strong><br />
+      <sub>6 tons suaves oficiais mais seletor livre HSV com contraste WCAG automático e troca do ícone no launcher via <code>activity-alias</code>.</sub>
+    </td>
+    <td align="center" valign="top" width="50%">
+      <img src="docs/media/09_ime_tema_azul.png" width="260" alt="Teclado de Voz FalaT no tema Azul Suave com logotipo vetorial de duas camadas" /><br />
+      <strong>Teclado de Voz e Marca em 2 Camadas</strong><br />
+      <sub>O <code>T</code> e o megafone permanecem brancos enquanto as 2 ondas sonoras adotam a cor ativa em tempo real (junto ao selo de RAM ao vivo).</sub>
+    </td>
+  </tr>
+</table>
+
+---
+
+## Fluxo Completo em Telas Reais (Android em Tema Escuro)
+
+<table>
+  <tr>
+    <td align="center" valign="top" width="33%">
+      <img src="fastlane/metadata/android/pt-BR/images/phoneScreenshots/1.png" width="220" alt="Tela inicial do FalaT 100% offline" /><br />
+      <strong>1. Início 100% Offline</strong><br />
+      <sub>Ditado direto ou importação de áudio do aparelho.</sub>
+    </td>
+    <td align="center" valign="top" width="33%">
+      <img src="fastlane/metadata/android/pt-BR/images/phoneScreenshots/2.png" width="220" alt="Teclado de voz FalaT com badge de RAM em 107 MB" /><br />
+      <strong>2. Teclado Ocioso (107 MB)</strong><br />
+      <sub>Altura fixa de 282dp com selo verde de RAM em repouso.</sub>
+    </td>
+    <td align="center" valign="top" width="33%">
+      <img src="fastlane/metadata/android/pt-BR/images/phoneScreenshots/3.png" width="220" alt="Teclado de voz FalaT transcrevendo com onda ativa e badge de 481 MB" /><br />
+      <strong>3. Transcrição Ativa (481 MB)</strong><br />
+      <sub>Onda sonora a 60 FPS e indicador de memória em tempo real.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" valign="top" width="33%">
+      <img src="fastlane/metadata/android/pt-BR/images/phoneScreenshots/4.png" width="220" alt="Seletor rápido inline de 15 idiomas sem sair do teclado" /><br />
+      <strong>4. Seletor Inline (15 Opções)</strong><br />
+      <sub>AUTO e 14 idiomas com rolagem dentro do próprio teclado.</sub>
+    </td>
+    <td align="center" valign="top" width="33%">
+      <img src="fastlane/metadata/android/pt-BR/images/phoneScreenshots/5.png" width="220" alt="Tela de Ajustes com monitor real de RAM e controles" /><br />
+      <strong>5. Ajustes e Motor Local</strong><br />
+      <sub>Pontuação, pausa por silêncio, RAM, bolha e atalhos.</sub>
+    </td>
+    <td align="center" valign="top" width="33%">
+      <img src="fastlane/metadata/android/pt-BR/images/phoneScreenshots/6.png" width="220" alt="Privacidade, limite configurável de histórico e rodapé edvan.org" /><br />
+      <strong>6. Privacidade e Limite Local</strong><br />
+      <sub>Histórico ajustável (0 a 50 itens) e exclusão em um toque.</sub>
+    </td>
+  </tr>
+</table>
+
+<div align="center">
+
+**[Baixar APK v1.3.0 Agora](https://github.com/Edvan-Pinheiro/FalaT/releases/download/v1.3.0/FalaT-v1.3.0-arm64.apk)** · **[Ver Página Completa no Site Oficial](https://edvan.org/projetos/falat/)** · **[Conferir SHA256SUMS.txt](https://github.com/Edvan-Pinheiro/FalaT/releases/download/v1.3.0/SHA256SUMS.txt)**
 
 </div>
 
@@ -96,29 +223,12 @@ Qualquer auditor ou usuário pode baixar o APK oficial de Release e confirmar es
 
 ---
 
-## Capturas de Tela Reais (Android em Tema Escuro)
-
-| Início 100% Offline | Teclado de Voz (IME Ocioso) | Teclado Ativo (Onda + RAM ao Vivo) |
-| :---: | :---: | :---: |
-| <img src="fastlane/metadata/android/pt-BR/images/phoneScreenshots/1.png" width="240" alt="Tela inicial do FalaT 100% offline" /> | <img src="fastlane/metadata/android/pt-BR/images/phoneScreenshots/2.png" width="240" alt="Teclado de voz FalaT com badge de RAM em 107 MB" /> | <img src="fastlane/metadata/android/pt-BR/images/phoneScreenshots/3.png" width="240" alt="Teclado de voz FalaT transcrevendo com onda rosa e badge de 481 MB" /> |
-
-| Seletor Inline (15 Opções) | Ajustes e Motor de Voz | Privacidade, Limite e Rodapé |
-| :---: | :---: | :---: |
-| <img src="fastlane/metadata/android/pt-BR/images/phoneScreenshots/4.png" width="240" alt="Seletor rapido inline de 15 idiomas sem sair do teclado" /> | <img src="fastlane/metadata/android/pt-BR/images/phoneScreenshots/5.png" width="240" alt="Tela de Ajustes com monitor real de RAM e controles" /> | <img src="fastlane/metadata/android/pt-BR/images/phoneScreenshots/6.png" width="240" alt="Privacidade, limite configuravel de historico e link edvan.org" /> |
-
-| Seletor Accent Color (Ajustes) | Teclado de Voz em Azul Suave |
-| :---: | :---: |
-| <img src="fastlane/metadata/android/pt-BR/images/phoneScreenshots/7.png" width="240" alt="Seletor Accent Color com presets e seletor HSV no topo de Ajustes" /> | <img src="fastlane/metadata/android/pt-BR/images/phoneScreenshots/8.png" width="240" alt="Teclado de Voz FalaT no tema Azul Suave com logotipo vetorial de duas camadas" /> |
-
----
-
 ## Principais Recursos
 
-- **Personalização Completa de Cor (**Accent Color** no v1.3.0)**: barra horizontal no topo dos Ajustes com 6 presets oficiais (`Rosa Oficial FalaT #FF2E88`, `Azul Suave #2F8EFF`, `Verde Suave #34C77B`, `Laranja Suave #F59342`, `Lavanda Suave #8E7CFF` e `Cinza Neutro #9CA3AF`) além de seletor modal **HSV** completo. A cor escolhida atualiza instantaneamente todas as telas Compose, o Teclado de Voz, a Bolha Flutuante, a notificação fixa, o logotipo vetorial em 2 camadas (preservando o `T` + megafone brancos e tingindo apenas as duas ondas sonoras) com cálculo automático de contraste WCAG e troca segura do ícone no launcher via `activity-alias`.
-
-- **Teclado de Voz (IME) com altura travada de 282dp**: integra ícone de configurações, chip de idioma com seletor rolável inline (sem abandonar o app em uso), botão de troca de teclado apenas com ícone vetorial (`ic_keyboard.xml`), onda sonora orgânica a 60 FPS em `#FF2E88`, botão principal com trava anti-duplo-clique durante transcrição, espaço traduzido por idioma e botões vetoriais de Backspace (com repetição acelerada ao segurar) e Enter.
+- **Personalização Completa de Cor (`Accent Color` na v1.3.0)**: barra horizontal no topo dos Ajustes com 6 presets oficiais (`Rosa Oficial FalaT #FF2E88`, `Azul Suave #2F8EFF`, `Verde Suave #34C77B`, `Laranja Suave #F59342`, `Lavanda Suave #8E7CFF` e `Cinza Neutro #9CA3AF`) além de seletor modal **HSV** completo. A cor escolhida atualiza instantaneamente todas as telas Compose, o Teclado de Voz, a Bolha Flutuante, a notificação fixa, o logotipo vetorial em 2 camadas (preservando o `T` + megafone brancos e tingindo apenas as duas ondas sonoras) com cálculo automático de contraste WCAG e troca segura do ícone no launcher via `activity-alias`.
+- **Teclado de Voz (IME) com altura travada de 282dp**: integra ícone de configurações, chip de idioma com seletor rolável inline (sem abandonar o app em uso), botão de troca de teclado apenas com ícone vetorial (`ic_keyboard.xml`), onda sonora orgânica a 60 FPS na cor de destaque ativa, botão principal com trava anti-duplo-clique durante transcrição, espaço traduzido por idioma e botões vetoriais de Backspace (com repetição acelerada ao segurar) e Enter.
 - **Selo Minimalista de RAM em Tempo Real no Teclado**: posicionado no canto superior direito do cartão central com reserva simétrica de margens para zero colisão com mensagens de status. Atualiza em `Dispatchers.IO` a cada `650 ms` somente enquanto o teclado está visível (`onStartInputView` a `onFinishInputView`), reutilizando drawables sem causar relayout na animação 60 FPS.
-- **Bolha Flutuante Magnética (Opcional)**: botão discreto sobre outros apps, anel pulsante `#FF2E88` durante escuta, encaixe magnético nas bordas laterais, gesto para fechar no `X` inferior e cópia automática para a área de transferência.
+- **Bolha Flutuante Magnética (Opcional)**: botão discreto sobre outros apps, anel pulsante na cor ativa durante escuta, encaixe magnético nas bordas laterais, gesto para fechar no `X` inferior e cópia automática para a área de transferência.
 - **Importação de Áudio Offline (`ACTION_SEND audio/*`)**: recebe áudios do WhatsApp e outros apps (`.opus`, `.ogg`, `.m4a`, `.mp3`, `.wav`), decodifica localmente via `MediaExtractor` + `MediaCodec`, reamostra para 16 kHz mono e divide em janelas contínuas por streaming em arquivo temporário PCM16 sem teto rígido de duração.
 - **Interface Multilíngue e Defaults Enxutos**: Português (Brasil), Inglês e Espanhol na interface com detecção automática de idioma por aplicativo no Android 13+ (`LocaleManager`). Padrão de fábrica privado e leve: fala em `PT-BR`, pontuação automática ligada, pausa automática desligada, manter na RAM desligado, bolha e notificação fixa desligadas e histórico local limitado a 5 itens (configurável em `0`, `5`, `10`, `25` ou `50`).
 - **Mapeamento Amigável de Erros**: `FriendlyErrorMapper` traduz falhas técnicas do motor nativo, permissões ou cancelamentos em mensagens claras sem expor jargões ou stacktraces na tela.
@@ -153,7 +263,7 @@ Todos os idiomas rodam 100% localmente através do **Cohere Transcribe 2.0 Nano 
 
 O FalaT utiliza **zero-copy `mmap` direto do APK** via descritor de arquivo (`transcribe_model_load_fd`) com todos os modelos GGUF e bibliotecas nativas `.so` alinhados em fronteiras de **16 KB (`mod 16384 = 0`)**. Quando a opção **Manter na RAM** está desligada (padrão), o modelo é carregado em paralelo durante a fala e liberado logo após a transcrição com `transcribe_session_free`, `transcribe_model_free`, `munmap` e `mallopt(M_PURGE)`.
 
-### Medição Real Observada no Android (v1.2.2)
+### Medição Real Observada no Android
 
 | Estado do Processo | Selo no Teclado | Medição Real Android (`TOTAL PSS`) |
 | :--- | :--- | :--- |
@@ -258,5 +368,5 @@ zipalign -c -P 16 4 FalaT-v1.3.0-arm64.apk
 
 ## Licença e Créditos
 
-Copyright (c) 2026 **Edvan Pinheiro** ([edvan.org](https://edvan.org)).
+Copyright (c) 2026 **Edvan Pinheiro** ([edvan.org/projetos/falat](https://edvan.org/projetos/falat/) · [edvan.org](https://edvan.org)).
 Código-fonte do FalaT licenciado sob **MIT License**. Consulte [LICENSE](LICENSE) e [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) para os termos completos do modelo **Cohere Transcribe 2.0 Nano** (Apache License 2.0), **Silero VAD v6.2** (MIT License), **transcribe.cpp** (MIT License) e **ggml** (MIT License).
