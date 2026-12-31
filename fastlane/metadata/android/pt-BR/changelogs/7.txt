@@ -1,0 +1,5 @@
+FalaT v1.2.2 (código de versão 7):
+- Novo selo minimalista de saúde da RAM em tempo real dentro do cartão do Teclado de Voz (verde, laranja e vermelho), medindo PSS/RSS do processo e folga real do aparelho fora da thread de interface apenas enquanto o teclado está visível.
+- Correção do suporte automático ao idioma por aplicativo (LocaleManager) no Android 13+ em todas as telas e no teclado.
+- Botão de troca de teclado no cabeçalho do IME com ícone vetorial puro mantendo a altura fixa de 282dp.
+- Mapeamento amigável de erros em Português, Inglês e Espanhol sem expor mensagens técnicas internas.

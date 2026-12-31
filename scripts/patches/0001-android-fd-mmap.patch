@@ -1,0 +1,1252 @@
+diff --git a/include/transcribe.h b/include/transcribe.h
+index f9e3e92..6c56fd3 100644
+--- a/include/transcribe.h
++++ b/include/transcribe.h
+@@ -1677,6 +1677,16 @@ TRANSCRIBE_API transcribe_status transcribe_model_load_file(const char *
+                                                             const struct transcribe_model_load_params * params,
+                                                             struct transcribe_model **                  out_model);
+ 
++/*
++ * Load a GGUF model directly from a byte range inside an open file descriptor
++ * (e.g., an uncompressed Android AssetFileDescriptor embedded inside an APK).
++ */
++TRANSCRIBE_API transcribe_status transcribe_model_load_fd(int                                         fd,
++                                                          uint64_t                                    offset,
++                                                          uint64_t                                    size,
++                                                          const struct transcribe_model_load_params * params,
++                                                          struct transcribe_model **                  out_model);
++
+ /*
+  * Free a model. Only valid after every session derived from this model
+  * has been freed and no thread is still using the model. Passing NULL
+diff --git a/src/arch/cohere_v2/model.cpp b/src/arch/cohere_v2/model.cpp
+index c4386b3..b0986f2 100644
+--- a/src/arch/cohere_v2/model.cpp
++++ b/src/arch/cohere_v2/model.cpp
+@@ -412,10 +412,10 @@ transcribe_status load_weights(Loader & loader, const transcribe_model_load_para
+         cfg.normalize         = "per_feature";
+         using R               = load_common::ReadF32Result;
+         const size_t fb_elems = static_cast<size_t>(cfg.num_mels) * static_cast<size_t>(cfg.n_fft / 2 + 1);
+-        if (load_common::read_f32_tensor_checked(loader.gguf(), loader.path(), "frontend.mel_filterbank", fb_elems,
+-                                                 kTag, cfg.filterbank) != R::Ok ||
+-            load_common::read_f32_tensor_checked(loader.gguf(), loader.path(), "frontend.window",
+-                                                 static_cast<size_t>(cfg.win_length), kTag, cfg.window) != R::Ok) {
++        if (load_common::read_f32_tensor_checked(loader, "frontend.mel_filterbank", fb_elems, kTag, cfg.filterbank) !=
++                R::Ok ||
++            load_common::read_f32_tensor_checked(loader, "frontend.window", static_cast<size_t>(cfg.win_length), kTag,
++                                                 cfg.window) != R::Ok) {
+             log_msg(TRANSCRIBE_LOG_LEVEL_ERROR, "%s: frontend.mel_filterbank / frontend.window missing or malformed",
+                     kTag);
+             return TRANSCRIBE_ERR_GGUF;
+@@ -423,10 +423,7 @@ transcribe_status load_weights(Loader & loader, const transcribe_model_load_para
+         m->mel.emplace(cfg);
+     }
+ 
+-    gguf_init_params gp{};
+-    gp.no_alloc              = true;
+-    gp.ctx                   = &m->ctx_meta;
+-    gguf_context * gguf_data = gguf_init_from_file(loader.path().c_str(), gp);
++    gguf_context * gguf_data = loader.open_data_gguf(&m->ctx_meta);
+     if (gguf_data == nullptr) {
+         return TRANSCRIBE_ERR_GGUF;
+     }
+@@ -443,7 +440,7 @@ transcribe_status load_weights(Loader & loader, const transcribe_model_load_para
+     m->backend         = ggml_backend_name(m->plan.primary);
+     m->primary_backend = m->plan.primary;
+     if (const auto st =
+-            load_common::load_weights(loader.path(), gguf_data, m->ctx_meta, m->plan, params, kTag, m->weight_storage);
++            load_common::load_weights(loader, gguf_data, m->ctx_meta, m->plan, params, kTag, m->weight_storage);
+         st != TRANSCRIBE_OK) {
+         gguf_free(gguf_data);
+         return st;
+diff --git a/src/arch/silero_vad/model.cpp b/src/arch/silero_vad/model.cpp
+index 9bbe3dd..0c62acf 100644
+--- a/src/arch/silero_vad/model.cpp
++++ b/src/arch/silero_vad/model.cpp
+@@ -66,9 +66,7 @@ struct GgufGuard {
+ // adapter, whose weights are converted on the host and so always copied; the
+ // GGUF adapter memory-maps them where it can (load_common::allocate_weights).
+ transcribe_status init_storage(Model &                              m,
+-                               const transcribe_model_load_params * params,
+-                               const std::string &                  path,
+-                               const gguf_context *                 gguf) {
++                               const transcribe_model_load_params * params) {
+     // AUTO resolves to the strict CPU backend. The model is tiny and the CPU
+     // path matches the reference to ~1e-6 in probability, while ggml-metal's
+     // F32 mul_mm stages operands as half (about 2e-3). A specific GPU request
+@@ -85,11 +83,7 @@ transcribe_status init_storage(Model &                              m,
+     }
+     m.backend         = ggml_backend_name(m.plan.primary);
+     m.primary_backend = m.plan.primary;
+-
+-    if (gguf != nullptr) {
+-        return load_common::allocate_weights(path, gguf, m.ctx_meta, m.plan, params, kTag, m.weight_storage);
+-    }
+-    return load_common::allocate_copied_weights(m.ctx_meta, m.plan, kTag, m.weight_storage);
++    return TRANSCRIBE_OK;
+ }
+ 
+ transcribe_status load_header(Loader &                             loader,
+@@ -114,25 +108,19 @@ transcribe_status load_weights(Loader & loader, const transcribe_model_load_para
+     auto * m = static_cast<Model *>(model);
+ 
+     GgufGuard guard;
+-    {
+-        gguf_init_params init_params{};
+-        init_params.no_alloc = true;
+-        init_params.ctx      = &m->ctx_meta;
+-        guard.ctx            = gguf_init_from_file(loader.path().c_str(), init_params);
+-        if (guard.ctx == nullptr) {
+-            log_msg(TRANSCRIBE_LOG_LEVEL_ERROR, "%s: failed to reopen \"%s\" for tensor data", kTag,
+-                    loader.path().c_str());
+-            return TRANSCRIBE_ERR_GGUF;
+-        }
++    guard.ctx = loader.open_data_gguf(&m->ctx_meta);
++    if (guard.ctx == nullptr) {
++        log_msg(TRANSCRIBE_LOG_LEVEL_ERROR, "%s: failed to reopen model for tensor data", kTag);
++        return TRANSCRIBE_ERR_GGUF;
+     }
+     if (auto st = bind_weights(m->ctx_meta, m->hparams, m->weights); st != TRANSCRIBE_OK) {
+         return st;
+     }
+ 
+-    if (auto st = init_storage(*m, params, loader.path(), guard.ctx); st != TRANSCRIBE_OK) {
++    if (auto st = init_storage(*m, params); st != TRANSCRIBE_OK) {
+         return st;
+     }
+-    if (auto st = load_common::stream_tensor_data(loader.path(), guard.ctx, m->ctx_meta, kTag, &m->weight_storage);
++    if (auto st = load_common::load_weights(loader, guard.ctx, m->ctx_meta, m->plan, params, kTag, m->weight_storage);
+         st != TRANSCRIBE_OK) {
+         return st;
+     }
+@@ -450,7 +438,11 @@ transcribe_status load_from_bin_weights(const transcribe_model_load_params * par
+     if (auto st = bind_weights(m->ctx_meta, hp, m->weights); st != TRANSCRIBE_OK) {
+         return st;
+     }
+-    if (auto st = init_storage(*m, params, std::string(), nullptr); st != TRANSCRIBE_OK) {
++    if (auto st = init_storage(*m, params); st != TRANSCRIBE_OK) {
++        return st;
++    }
++    if (auto st = load_common::allocate_copied_weights(m->ctx_meta, m->plan, kTag, m->weight_storage);
++        st != TRANSCRIBE_OK) {
+         return st;
+     }
+     for (size_t i = 0; i < k_bin_count; ++i) {
+diff --git a/src/transcribe-load-common.cpp b/src/transcribe-load-common.cpp
+index d6330d4..8a5a30a 100644
+--- a/src/transcribe-load-common.cpp
++++ b/src/transcribe-load-common.cpp
+@@ -19,6 +19,7 @@
+ #endif
+ #include "transcribe-backend.h"
+ #include "transcribe-env.h"
++#include "transcribe-loader.h"
+ #include "transcribe-log.h"
+ #include "transcribe-path.h"
+ 
+@@ -534,6 +535,20 @@ bool device_can_map(const BackendPlan & plan, ggml_backend_dev_t dev) {
+     return true;
+ }
+ 
++struct ByteSource {
++    std::string path;
++    FdRange     fd_range;
++
++    bool is_fd() const noexcept { return fd_range.fd >= 0; }
++
++    std::string label() const { return is_fd() ? ("<fd:" + std::to_string(fd_range.fd) + ">") : path; }
++};
++
++bool open_source_mmap(const ByteSource & src, MappedFile & file, std::string * why) {
++    return src.is_fd() ? file.open_fd(src.fd_range.fd, src.fd_range.offset, src.fd_range.size, why) :
++                         file.open(src.path, why);
++}
++
+ struct MapCounts {
+     size_t n_mapped     = 0;
+     size_t mapped_bytes = 0;
+@@ -544,7 +559,7 @@ struct MapCounts {
+ // Map every tensor of ctx_meta whose file bytes are usable as-is. When nothing
+ // can be mapped, `file` and `out_buffer` are left empty, `why` says why, and
+ // the result is still TRANSCRIBE_OK: the caller copies everything instead.
+-transcribe_status map_weights(const std::string &     path,
++transcribe_status map_weights(const ByteSource &      src,
+                               const gguf_context *    gguf_data,
+                               ggml_context *          ctx_meta,
+                               ggml_backend_dev_t      dev,
+@@ -553,9 +568,9 @@ transcribe_status map_weights(const std::string &     path,
+                               ggml_backend_buffer_t & out_buffer,
+                               MapCounts &             counts,
+                               std::string &           why) {
+-    if (!file.open(path, &why)) {
++    if (!open_source_mmap(src, file, &why)) {
+         log_msg(TRANSCRIBE_LOG_LEVEL_WARN, "%s: cannot memory-map %s (%s); copying weights instead", error_tag,
+-                path.c_str(), why.c_str());
++                src.label().c_str(), why.c_str());
+         why = "memory mapping failed";
+         return TRANSCRIBE_OK;
+     }
+@@ -676,13 +691,18 @@ transcribe_status allocate_copied_weights(ggml_context *      ctx_meta,
+     return TRANSCRIBE_OK;
+ }
+ 
+-transcribe_status allocate_weights(const std::string &                  path,
+-                                   const gguf_context *                 gguf_data,
+-                                   ggml_context *                       ctx_meta,
+-                                   const BackendPlan &                  plan,
+-                                   const transcribe_model_load_params * params,
+-                                   const char *                         error_tag,
+-                                   WeightStorage &                      out) {
++namespace {
++
++transcribe_status allocate_weights_from_source(const ByteSource &                   src,
++                                               const gguf_context *                 gguf_data,
++                                               ggml_context *                       ctx_meta,
++                                               const BackendPlan &                  plan,
++                                               const transcribe_model_load_params * params,
++                                               const char *                         error_tag,
++                                               MappedFile &                         out_file,
++                                               ggml_backend_buffer_t &              out_mapped_buffer,
++                                               ggml_backend_buffer_t &              out_copy_buffer,
++                                               WeightStorage &                      out) {
+     if (plan.primary == nullptr || gguf_data == nullptr || ctx_meta == nullptr) {
+         return TRANSCRIBE_ERR_INVALID_ARG;
+     }
+@@ -697,7 +717,7 @@ transcribe_status allocate_weights(const std::string &                  path,
+     } else if (!device_can_map(plan, dev)) {
+         why = "device keeps weights in its own memory";
+     } else if (const transcribe_status st =
+-                   map_weights(path, gguf_data, ctx_meta, dev, error_tag, out.file_, out.mapped_buffer_, counts, why);
++                   map_weights(src, gguf_data, ctx_meta, dev, error_tag, out_file, out_mapped_buffer, counts, why);
+                st != TRANSCRIBE_OK) {
+         return st;
+     }
+@@ -708,17 +728,17 @@ transcribe_status allocate_weights(const std::string &                  path,
+ 
+     size_t n_copied = 0, copied_bytes = 0;
+     for (ggml_tensor * t = ggml_get_first_tensor(ctx_meta); t != nullptr; t = ggml_get_next_tensor(ctx_meta, t)) {
+-        if (out.copy_buffer_ != nullptr && t->buffer == out.copy_buffer_) {
++        if (out_copy_buffer != nullptr && t->buffer == out_copy_buffer) {
+             ++n_copied;
+             copied_bytes += ggml_nbytes(t);
+         }
+     }
+     if (counts.n_mapped == 0) {
+         log_msg(TRANSCRIBE_LOG_LEVEL_INFO, "%s: weights copied: %.1f MiB in %s (%s)", error_tag, copied_bytes / k_mib,
+-                out.copy_buffer_ != nullptr ? ggml_backend_buffer_name(out.copy_buffer_) : "-", why.c_str());
++                out_copy_buffer != nullptr ? ggml_backend_buffer_name(out_copy_buffer) : "-", why.c_str());
+     } else if (n_copied == 0) {
+         log_msg(TRANSCRIBE_LOG_LEVEL_INFO, "%s: weights memory-mapped: %.1f MiB in %s", error_tag,
+-                counts.mapped_bytes / k_mib, ggml_backend_buffer_name(out.mapped_buffer_));
++                counts.mapped_bytes / k_mib, ggml_backend_buffer_name(out_mapped_buffer));
+     } else {
+         char reasons[96];
+         if (counts.n_layout > 0 && counts.n_misaligned > 0) {
+@@ -731,46 +751,65 @@ transcribe_status allocate_weights(const std::string &                  path,
+         }
+         log_msg(TRANSCRIBE_LOG_LEVEL_INFO,
+                 "%s: weights memory-mapped: %.1f MiB in %s; %zu tensors (%.1f MiB) copied (%s)", error_tag,
+-                counts.mapped_bytes / k_mib, ggml_backend_buffer_name(out.mapped_buffer_), n_copied,
++                counts.mapped_bytes / k_mib, ggml_backend_buffer_name(out_mapped_buffer), n_copied,
+                 copied_bytes / k_mib, reasons);
+     }
+     return TRANSCRIBE_OK;
+ }
+ 
+-transcribe_status load_weights(const std::string &                  path,
+-                               const gguf_context *                 gguf_data,
+-                               ggml_context *                       ctx_meta,
+-                               const BackendPlan &                  plan,
+-                               const transcribe_model_load_params * params,
+-                               const char *                         error_tag,
+-                               WeightStorage &                      out) {
+-    if (const transcribe_status st = allocate_weights(path, gguf_data, ctx_meta, plan, params, error_tag, out);
+-        st != TRANSCRIBE_OK) {
+-        return st;
+-    }
+-    return stream_tensor_data(path, gguf_data, ctx_meta, error_tag, &out);
++}  // namespace
++
++transcribe_status allocate_weights(const std::string &                  path,
++                                   const gguf_context *                 gguf_data,
++                                   ggml_context *                       ctx_meta,
++                                   const BackendPlan &                  plan,
++                                   const transcribe_model_load_params * params,
++                                   const char *                         error_tag,
++                                   WeightStorage &                      out) {
++    return allocate_weights_from_source(ByteSource{ path, {} }, gguf_data, ctx_meta, plan, params, error_tag, out.file_,
++                                      out.mapped_buffer_, out.copy_buffer_, out);
+ }
+ 
+-transcribe_status stream_tensor_data(const std::string &   path,
+-                                     const gguf_context *  gguf_data,
+-                                     ggml_context *        ctx_meta,
+-                                     const char *          error_tag,
+-                                     const WeightStorage * skip) {
+-    // std::ifstream rather than going through gguf's loader a third
+-    // time: ifstream::seekg takes a streamoff (signed 64-bit on every
+-    // platform we target), so multi-GB tensor offsets work without
+-    // #ifdef'ing fseeko vs _fseeki64.
+-    std::ifstream fin(path_from_utf8(path), std::ios::binary);
+-    if (!fin) {
+-        log_msg(TRANSCRIBE_LOG_LEVEL_ERROR, "%s: failed to reopen %s for tensor data", error_tag, path.c_str());
+-        return TRANSCRIBE_ERR_GGUF;
++transcribe_status allocate_weights(const Loader &                       loader,
++                                   const gguf_context *                 gguf_data,
++                                   ggml_context *                       ctx_meta,
++                                   const BackendPlan &                  plan,
++                                   const transcribe_model_load_params * params,
++                                   const char *                         error_tag,
++                                   WeightStorage &                      out) {
++    const ByteSource src = loader.is_fd() ? ByteSource{ {}, loader.fd_range() } : ByteSource{ loader.path(), {} };
++    return allocate_weights_from_source(src, gguf_data, ctx_meta, plan, params, error_tag, out.file_,
++                                      out.mapped_buffer_, out.copy_buffer_, out);
++}
++
++namespace {
++
++transcribe_status stream_tensor_data_source(const ByteSource &    src,
++                                            const gguf_context *  gguf_data,
++                                            ggml_context *        ctx_meta,
++                                            const char *          error_tag,
++                                            const WeightStorage * skip) {
++    std::ifstream fin;
++    if (!src.is_fd()) {
++        fin.open(path_from_utf8(src.path), std::ios::binary);
++        if (!fin) {
++            log_msg(TRANSCRIBE_LOG_LEVEL_ERROR, "%s: failed to reopen %s for tensor data", error_tag, src.path.c_str());
++            return TRANSCRIBE_ERR_GGUF;
++        }
+     }
+ 
+-    // Uploads go through a bounded staging buffer: ggml_backend_tensor_set
+-    // stages each call whole, and for device memory the host cannot map,
+-    // Vulkan grows a per-device staging buffer, kept for the life of the
+-    // process, to the largest single write (243 MiB for Qwen3-ASR-1.7B's token
+-    // embedding), on top of ours.
++    auto read_exact_at = [&](uint64_t rel_off, void * dst, size_t nbytes) -> bool {
++        if (src.is_fd()) {
++            return pread_range_exact(src.fd_range, rel_off, dst, nbytes);
++        }
++        fin.seekg(static_cast<std::streamoff>(rel_off));
++        if (!fin) {
++            return false;
++        }
++        fin.read(static_cast<char *>(dst), static_cast<std::streamsize>(nbytes));
++        return static_cast<bool>(fin) && static_cast<size_t>(fin.gcount()) == nbytes;
++    };
++
+     constexpr size_t k_stage_chunk = size_t(16) << 20;
+ 
+     const size_t         data_offset = gguf_get_data_offset(gguf_data);
+@@ -778,7 +817,7 @@ transcribe_status stream_tensor_data(const std::string &   path,
+ 
+     for (ggml_tensor * t = ggml_get_first_tensor(ctx_meta); t != nullptr; t = ggml_get_next_tensor(ctx_meta, t)) {
+         if (skip != nullptr && skip->is_mapped(t)) {
+-            continue;  // already backed by the file bytes
++            continue;
+         }
+         const int64_t idx = gguf_find_tensor(gguf_data, t->name);
+         if (idx < 0) {
+@@ -787,23 +826,10 @@ transcribe_status stream_tensor_data(const std::string &   path,
+         }
+         const size_t toffset = gguf_get_tensor_offset(gguf_data, idx);
+         const size_t nbytes  = ggml_nbytes(t);
++        const uint64_t abs_offset = static_cast<uint64_t>(data_offset) + static_cast<uint64_t>(toffset);
+ 
+-        const std::streamoff abs_offset =
+-            static_cast<std::streamoff>(data_offset) + static_cast<std::streamoff>(toffset);
+-        fin.seekg(abs_offset);
+-        if (!fin) {
+-            log_msg(TRANSCRIBE_LOG_LEVEL_ERROR, "%s: seek failed for tensor \"%s\"", error_tag, t->name);
+-            return TRANSCRIBE_ERR_GGUF;
+-        }
+-
+-        // Host buffers (the CPU) take the file bytes directly: no staging
+-        // copy. Everything else (Metal, Vulkan, CUDA, ...) is uploaded in
+-        // chunks through ggml_backend_tensor_set, which needs a buffer type
+-        // that accepts partial writes: every default one does (ggml's CPU
+-        // repack buffers would not, and assert).
+         if (t->buffer != nullptr && ggml_backend_buffer_is_host(t->buffer)) {
+-            fin.read(static_cast<char *>(t->data), static_cast<std::streamsize>(nbytes));
+-            if (!fin) {
++            if (!read_exact_at(abs_offset, t->data, nbytes)) {
+                 log_msg(TRANSCRIBE_LOG_LEVEL_ERROR, "%s: short read for tensor \"%s\" (%zu bytes)", error_tag, t->name,
+                         nbytes);
+                 return TRANSCRIBE_ERR_GGUF;
+@@ -817,8 +843,7 @@ transcribe_status stream_tensor_data(const std::string &   path,
+         }
+         for (size_t done = 0; done < nbytes;) {
+             const size_t n = std::min(nbytes - done, staging.size());
+-            fin.read(reinterpret_cast<char *>(staging.data()), static_cast<std::streamsize>(n));
+-            if (!fin) {
++            if (!read_exact_at(abs_offset + done, staging.data(), n)) {
+                 log_msg(TRANSCRIBE_LOG_LEVEL_ERROR, "%s: short read for tensor \"%s\" (%zu bytes)", error_tag, t->name,
+                         nbytes);
+                 return TRANSCRIBE_ERR_GGUF;
+@@ -831,6 +856,45 @@ transcribe_status stream_tensor_data(const std::string &   path,
+     return TRANSCRIBE_OK;
+ }
+ 
++}  // namespace
++
++transcribe_status load_weights(const std::string &                  path,
++                               const gguf_context *                 gguf_data,
++                               ggml_context *                       ctx_meta,
++                               const BackendPlan &                  plan,
++                               const transcribe_model_load_params * params,
++                               const char *                         error_tag,
++                               WeightStorage &                      out) {
++    if (const transcribe_status st = allocate_weights(path, gguf_data, ctx_meta, plan, params, error_tag, out);
++        st != TRANSCRIBE_OK) {
++        return st;
++    }
++    return stream_tensor_data(path, gguf_data, ctx_meta, error_tag, &out);
++}
++
++transcribe_status load_weights(const Loader &                       loader,
++                               const gguf_context *                 gguf_data,
++                               ggml_context *                       ctx_meta,
++                               const BackendPlan &                  plan,
++                               const transcribe_model_load_params * params,
++                               const char *                         error_tag,
++                               WeightStorage &                      out) {
++    if (const transcribe_status st = allocate_weights(loader, gguf_data, ctx_meta, plan, params, error_tag, out);
++        st != TRANSCRIBE_OK) {
++        return st;
++    }
++    const ByteSource src = loader.is_fd() ? ByteSource{ {}, loader.fd_range() } : ByteSource{ loader.path(), {} };
++    return stream_tensor_data_source(src, gguf_data, ctx_meta, error_tag, &out);
++}
++
++transcribe_status stream_tensor_data(const std::string &   path,
++                                     const gguf_context *  gguf_data,
++                                     ggml_context *        ctx_meta,
++                                     const char *          error_tag,
++                                     const WeightStorage * skip) {
++    return stream_tensor_data_source(ByteSource{ path, {} }, gguf_data, ctx_meta, error_tag, skip);
++}
++
+ transcribe_status promote_conv_pw_f16_to_f32_on_cpu(const BackendPlan &                plan,
+                                                     const std::vector<ConvPwF32Slot> & slots,
+                                                     const char *                       error_tag,
+@@ -927,13 +991,14 @@ transcribe_status promote_conv_pw_f16_to_f32_on_cpu(const BackendPlan &
+     return TRANSCRIBE_OK;
+ }
+ 
+-ReadF32Result read_f32_tensor_checked(gguf_context *       gguf_ctx,
+-                                      const std::string &  gguf_path,
+-                                      const char *         tensor_name,
+-                                      size_t               expected_elems,
+-                                      const char *         error_tag,
+-                                      std::vector<float> & out) {
+-    // Clear on entry so stale data cannot leak on any return path.
++namespace {
++
++ReadF32Result read_f32_tensor_source(gguf_context *       gguf_ctx,
++                                     const ByteSource &   src,
++                                     const char *         tensor_name,
++                                     size_t               expected_elems,
++                                     const char *         error_tag,
++                                     std::vector<float> & out) {
+     out.clear();
+ 
+     const int64_t idx = gguf_find_tensor(gguf_ctx, tensor_name);
+@@ -941,7 +1006,6 @@ ReadF32Result read_f32_tensor_checked(gguf_context *       gguf_ctx,
+         return ReadF32Result::Absent;
+     }
+ 
+-    // Validate type is F32.
+     const enum ggml_type ttype = gguf_get_tensor_type(gguf_ctx, idx);
+     if (ttype != GGML_TYPE_F32) {
+         log_msg(TRANSCRIBE_LOG_LEVEL_ERROR, "%s: tensor \"%s\" has type %d, expected F32 (%d)", error_tag, tensor_name,
+@@ -950,8 +1014,6 @@ ReadF32Result read_f32_tensor_checked(gguf_context *       gguf_ctx,
+     }
+ 
+     const size_t nbytes = static_cast<size_t>(gguf_get_tensor_size(gguf_ctx, idx));
+-
+-    // Validate alignment: byte count must be a multiple of sizeof(float).
+     if (nbytes == 0 || (nbytes % sizeof(float)) != 0) {
+         log_msg(TRANSCRIBE_LOG_LEVEL_ERROR,
+                 "%s: tensor \"%s\" has %zu bytes "
+@@ -961,26 +1023,31 @@ ReadF32Result read_f32_tensor_checked(gguf_context *       gguf_ctx,
+     }
+ 
+     const size_t n_elems = nbytes / sizeof(float);
+-
+-    // Validate expected element count when the caller knows the shape.
+     if (expected_elems > 0 && n_elems != expected_elems) {
+         log_msg(TRANSCRIBE_LOG_LEVEL_ERROR, "%s: tensor \"%s\" has %zu elements, expected %zu", error_tag, tensor_name,
+                 n_elems, expected_elems);
+         return ReadF32Result::BadSize;
+     }
+ 
+-    // Read from the GGUF data section. Use the same overflow-safe
+-    // offset pattern as stream_tensor_data: cast each addend to
+-    // std::streamoff individually rather than adding two size_t values
+-    // that could wrap on 32-bit builds (not a real platform today, but
+-    // consistent).
+     const size_t data_off = gguf_get_data_offset(gguf_ctx);
+     const size_t t_off    = gguf_get_tensor_offset(gguf_ctx, idx);
++    out.resize(n_elems);
++
++    if (src.is_fd()) {
++        const uint64_t rel_off = static_cast<uint64_t>(data_off) + static_cast<uint64_t>(t_off);
++        if (!pread_range_exact(src.fd_range, rel_off, out.data(), nbytes)) {
++            log_msg(TRANSCRIBE_LOG_LEVEL_ERROR, "%s: fd pread failed for tensor \"%s\"", error_tag, tensor_name);
++            out.clear();
++            return ReadF32Result::ReadErr;
++        }
++        return ReadF32Result::Ok;
++    }
+ 
+-    std::ifstream fin(path_from_utf8(gguf_path), std::ios::binary);
++    std::ifstream fin(path_from_utf8(src.path), std::ios::binary);
+     if (!fin) {
+-        log_msg(TRANSCRIBE_LOG_LEVEL_ERROR, "%s: failed to open %s for tensor \"%s\"", error_tag, gguf_path.c_str(),
++        log_msg(TRANSCRIBE_LOG_LEVEL_ERROR, "%s: failed to open %s for tensor \"%s\"", error_tag, src.path.c_str(),
+                 tensor_name);
++        out.clear();
+         return ReadF32Result::ReadErr;
+     }
+ 
+@@ -988,12 +1055,11 @@ ReadF32Result read_f32_tensor_checked(gguf_context *       gguf_ctx,
+     fin.seekg(abs_offset);
+     if (!fin) {
+         log_msg(TRANSCRIBE_LOG_LEVEL_ERROR, "%s: seek failed for tensor \"%s\"", error_tag, tensor_name);
++        out.clear();
+         return ReadF32Result::ReadErr;
+     }
+ 
+-    out.resize(n_elems);
+     fin.read(reinterpret_cast<char *>(out.data()), static_cast<std::streamsize>(nbytes));
+-
+     if (!fin || static_cast<size_t>(fin.gcount()) != nbytes) {
+         log_msg(TRANSCRIBE_LOG_LEVEL_ERROR,
+                 "%s: short read for tensor \"%s\" "
+@@ -1006,4 +1072,24 @@ ReadF32Result read_f32_tensor_checked(gguf_context *       gguf_ctx,
+     return ReadF32Result::Ok;
+ }
+ 
++}  // namespace
++
++ReadF32Result read_f32_tensor_checked(gguf_context *       gguf_ctx,
++                                      const std::string &  gguf_path,
++                                      const char *         tensor_name,
++                                      size_t               expected_elems,
++                                      const char *         error_tag,
++                                      std::vector<float> & out) {
++    return read_f32_tensor_source(gguf_ctx, ByteSource{ gguf_path, {} }, tensor_name, expected_elems, error_tag, out);
++}
++
++ReadF32Result read_f32_tensor_checked(const Loader &       loader,
++                                      const char *         tensor_name,
++                                      size_t               expected_elems,
++                                      const char *         error_tag,
++                                      std::vector<float> & out) {
++    const ByteSource src = loader.is_fd() ? ByteSource{ {}, loader.fd_range() } : ByteSource{ loader.path(), {} };
++    return read_f32_tensor_source(loader.gguf(), src, tensor_name, expected_elems, error_tag, out);
++}
++
+ }  // namespace transcribe::load_common
+diff --git a/src/transcribe-load-common.h b/src/transcribe-load-common.h
+index 8600250..aa1ea3f 100644
+--- a/src/transcribe-load-common.h
++++ b/src/transcribe-load-common.h
+@@ -35,6 +35,10 @@ struct ggml_context;
+ struct ggml_tensor;
+ struct gguf_context;
+ 
++namespace transcribe {
++class Loader;
++}
++
+ namespace transcribe::load_common {
+ 
+ // True when `dev` is a Metal device with no simdgroup matrix multiply (below
+@@ -123,6 +127,13 @@ class WeightStorage {
+                                               const transcribe_model_load_params * params,
+                                               const char *                         error_tag,
+                                               WeightStorage &                      out);
++    friend transcribe_status allocate_weights(const Loader &                       loader,
++                                              const gguf_context *                 gguf_data,
++                                              ggml_context *                       ctx_meta,
++                                              const BackendPlan &                  plan,
++                                              const transcribe_model_load_params * params,
++                                              const char *                         error_tag,
++                                              WeightStorage &                      out);
+     friend transcribe_status allocate_copied_weights(ggml_context *      ctx_meta,
+                                                      const BackendPlan & plan,
+                                                      const char *        error_tag,
+@@ -210,6 +221,14 @@ transcribe_status load_weights(const std::string &                  path,
+                                const char *                         error_tag,
+                                WeightStorage &                      out);
+ 
++transcribe_status load_weights(const Loader &                       loader,
++                               const gguf_context *                 gguf_data,
++                               ggml_context *                       ctx_meta,
++                               const BackendPlan &                  plan,
++                               const transcribe_model_load_params * params,
++                               const char *                         error_tag,
++                               WeightStorage &                      out);
++
+ // A single F16 → F32 promotion target: `dst_slot` is a pointer into a
+ // family weights struct (e.g. &block.conv_pw1_w) that currently holds
+ // the F16 source tensor and will be repointed to the F32 replacement.
+@@ -279,4 +298,10 @@ ReadF32Result read_f32_tensor_checked(gguf_context *       gguf_ctx,
+                                       const char *         error_tag,
+                                       std::vector<float> & out);
+ 
++ReadF32Result read_f32_tensor_checked(const Loader &       loader,
++                                      const char *         tensor_name,
++                                      size_t               expected_elems,
++                                      const char *         error_tag,
++                                      std::vector<float> & out);
++
+ }  // namespace transcribe::load_common
+diff --git a/src/transcribe-loader.cpp b/src/transcribe-loader.cpp
+index 9460368..411d31c 100644
+--- a/src/transcribe-loader.cpp
++++ b/src/transcribe-loader.cpp
+@@ -11,13 +11,78 @@
+ #include "transcribe-meta.h"
+ #include "transcribe-path.h"
+ 
++#include <algorithm>
++#include <cerrno>
++#include <cstring>
++
++#if !defined(_WIN32)
++#    include <fcntl.h>
++#    include <unistd.h>
++#endif
++
+ namespace transcribe {
+ 
++bool pread_range_exact(const FdRange & range, uint64_t rel_offset, void * out, size_t len) {
++#if defined(_WIN32)
++    (void) range;
++    (void) rel_offset;
++    (void) out;
++    (void) len;
++    return false;
++#else
++    if (range.fd < 0 || out == nullptr) {
++        return len == 0;
++    }
++    if (rel_offset > range.size || static_cast<uint64_t>(len) > range.size - rel_offset) {
++        return false;
++    }
++    uint8_t * dst     = static_cast<uint8_t *>(out);
++    size_t    done    = 0;
++    uint64_t  cur_off = range.offset + rel_offset;
++    while (done < len) {
++        const ssize_t n = ::pread(range.fd, dst + done, len - done, static_cast<off_t>(cur_off + done));
++        if (n < 0) {
++            if (errno == EINTR) {
++                continue;
++            }
++            return false;
++        }
++        if (n == 0) {
++            return false;
++        }
++        done += static_cast<size_t>(n);
++    }
++    return true;
++#endif
++}
++
++size_t gguf_fd_reader_callback(void * userdata, void * output, uint64_t offset, size_t len) {
++    if (userdata == nullptr || output == nullptr || len == 0) {
++        return 0;
++    }
++    const auto & range = *static_cast<const FdRange *>(userdata);
++    if (offset >= range.size) {
++        return 0;
++    }
++    const size_t avail = static_cast<size_t>(std::min<uint64_t>(len, range.size - offset));
++    return pread_range_exact(range, offset, output, avail) ? avail : 0;
++}
++
+ Loader::~Loader() {
+     if (gguf_ != nullptr) {
+         gguf_free(gguf_);
+         gguf_ = nullptr;
+     }
++    close_fd();
++}
++
++void Loader::close_fd() noexcept {
++#if !defined(_WIN32)
++    if (fd_range_.fd >= 0) {
++        ::close(fd_range_.fd);
++    }
++#endif
++    fd_range_ = {};
+ }
+ 
+ gguf_context * Loader::release_gguf() {
+@@ -31,36 +96,70 @@ transcribe_status Loader::open(const char * path) {
+         return TRANSCRIBE_ERR_INVALID_ARG;
+     }
+ 
++    close_fd();
+     path_ = path;
+ 
+-    // Distinguishes "the file is not at this path" (-> FILE_NOT_FOUND)
+-    // from every other reason gguf_init_from_file might return nullptr
+-    // (-> ERR_GGUF). Exact semantics in transcribe-path.h.
+     if (!path_is_present(path)) {
+         return TRANSCRIBE_ERR_FILE_NOT_FOUND;
+     }
+ 
+-    // Header-only inspection: do not allocate ggml tensors. With ctx=null
+-    // gguf_init_from_file skips the entire tensor-allocation block; with
+-    // no_alloc=true any future code path that does pass a ctx will not
+-    // read the data blob.
+     gguf_init_params init_params{};
+     init_params.no_alloc = true;
+     init_params.ctx      = nullptr;
+ 
+     gguf_ = gguf_init_from_file(path, init_params);
+     if (gguf_ == nullptr) {
+-        // ggml has already logged a structured error via GGML_LOG_ERROR
+-        // (corrupt magic, version mismatch, truncated header, IO error
+-        // after the existence check, etc.). All of those collapse to a
+-        // single public status.
+         return TRANSCRIBE_ERR_GGUF;
+     }
+ 
+-    // general.architecture is required. Without it the dispatch layer
+-    // has nothing to look up in the registry. Both Absent and BadType
+-    // are fatal: a missing arch and an arch with the wrong GGUF type
+-    // both leave us with no family to dispatch to.
++    return inspect_opened_gguf();
++}
++
++transcribe_status Loader::open_fd(int fd, uint64_t offset, uint64_t size) {
++#if defined(_WIN32)
++    (void) fd;
++    (void) offset;
++    (void) size;
++    return TRANSCRIBE_ERR_INVALID_ARG;
++#else
++    if (fd < 0 || size == 0) {
++        return TRANSCRIBE_ERR_INVALID_ARG;
++    }
++    close_fd();
++    path_.clear();
++
++    const int dup_fd = ::fcntl(fd, F_DUPFD_CLOEXEC, 0);
++    if (dup_fd < 0) {
++        return TRANSCRIBE_ERR_GGUF;
++    }
++    fd_range_ = { dup_fd, offset, size };
++
++    gguf_init_params init_params{};
++    init_params.no_alloc = true;
++    init_params.ctx      = nullptr;
++
++    gguf_ = gguf_init_from_callback(gguf_fd_reader_callback, &fd_range_, 0, size, init_params);
++    if (gguf_ == nullptr) {
++        close_fd();
++        return TRANSCRIBE_ERR_GGUF;
++    }
++
++    return inspect_opened_gguf();
++#endif
++}
++
++gguf_context * Loader::open_data_gguf(ggml_context ** ctx_meta) const {
++    gguf_init_params gp{};
++    gp.no_alloc = true;
++    gp.ctx      = ctx_meta;
++    if (is_fd()) {
++        FdRange range = fd_range_;
++        return gguf_init_from_callback(gguf_fd_reader_callback, &range, 0, range.size, gp);
++    }
++    return gguf_init_from_file(path_.c_str(), gp);
++}
++
++transcribe_status Loader::inspect_opened_gguf() {
+     switch (read_string_kv(gguf_, "general.architecture", arch_)) {
+         case KvResult::Absent:
+         case KvResult::BadType:
+@@ -69,13 +168,8 @@ transcribe_status Loader::open(const char * path) {
+             break;
+     }
+ 
+-    // stt.variant is optional in 0.x. Per-family handlers default it
+-    // when absent (e.g. parakeet -> tdt-0.6b-v2). A present-but-wrong-
+-    // type variant is still a converter bug, though, so BadType is
+-    // fatal here while Absent silently leaves variant_ empty.
+     switch (read_string_kv(gguf_, "stt.variant", variant_)) {
+         case KvResult::Absent:
+-            // variant_ remains empty; family handler will default it.
+             break;
+         case KvResult::BadType:
+             return TRANSCRIBE_ERR_GGUF;
+@@ -83,12 +177,7 @@ transcribe_status Loader::open(const char * path) {
+             break;
+     }
+ 
+-    // Copy every scalar-string KV into the metadata map. This mirrors
+-    // llama.cpp's generic metadata accessor: the public API exposes one
+-    // keyed getter (transcribe_model_meta_val_str) instead of a typed
+-    // accessor per field, so adding a new string KV in the converter needs
+-    // no API change. Non-string KVs (hparams, arrays such as the token
+-    // list) are intentionally skipped — this is identity/display metadata.
++    meta_.clear();
+     const int64_t n_kv = gguf_get_n_kv(gguf_);
+     for (int64_t i = 0; i < n_kv; ++i) {
+         if (gguf_get_kv_type(gguf_, i) != GGUF_TYPE_STRING) {
+diff --git a/src/transcribe-loader.h b/src/transcribe-loader.h
+index 44b4496..8aea239 100644
+--- a/src/transcribe-loader.h
++++ b/src/transcribe-loader.h
+@@ -12,13 +12,28 @@
+ #include "transcribe-model.h"  // transcribe::MetaMap (must match the model's type)
+ #include "transcribe.h"
+ 
++#include <cstddef>
++#include <cstdint>
+ #include <map>
+ #include <string>
+ 
++struct ggml_context;
+ struct gguf_context;
+ 
+ namespace transcribe {
+ 
++struct FdRange {
++    int      fd     = -1;
++    uint64_t offset = 0;
++    uint64_t size   = 0;
++};
++
++// Bounded POSIX pread() over [range.offset, range.offset + range.size).
++bool pread_range_exact(const FdRange & range, uint64_t rel_offset, void * out, size_t len);
++
++// gguf_init_from_callback reader backed by a non-owning FdRange pointer.
++size_t gguf_fd_reader_callback(void * userdata, void * output, uint64_t offset, size_t len);
++
+ class Loader {
+   public:
+     Loader() = default;
+@@ -54,11 +69,20 @@ class Loader {
+     //                                  / wrong type.
+     transcribe_status open(const char * path);
+ 
++    transcribe_status open_fd(int fd, uint64_t offset, uint64_t size);
++
+     // Identification fields, populated on a successful open(). The arch
+     // string is required by the GGUF schema we accept; the variant string
+     // is optional and may be empty for older or partial files.
+     const std::string & path() const { return path_; }
+ 
++    bool     is_fd() const { return fd_range_.fd >= 0; }
++    FdRange  fd_range() const { return fd_range_; }
++
++    // Open a fresh no_alloc GGUF handle backed by either the path or fd range,
++    // populating *ctx_meta with tensor descriptors ready for backend allocation.
++    gguf_context * open_data_gguf(ggml_context ** ctx_meta) const;
++
+     const std::string & arch() const { return arch_; }
+ 
+     const std::string & variant() const { return variant_; }
+@@ -79,7 +103,11 @@ class Loader {
+     gguf_context * release_gguf();
+ 
+   private:
++    transcribe_status inspect_opened_gguf();
++    void              close_fd() noexcept;
++
+     std::string    path_;
++    FdRange        fd_range_;
+     std::string    arch_;
+     std::string    variant_;
+     MetaMap        meta_;
+diff --git a/src/transcribe-mmap.cpp b/src/transcribe-mmap.cpp
+index c13fa9b..b7a9b59 100644
+--- a/src/transcribe-mmap.cpp
++++ b/src/transcribe-mmap.cpp
+@@ -152,17 +152,56 @@ bool MappedFile::open(const std::string & path, std::string * why) {
+ #    endif
+     ::close(fd);  // the mapping holds its own reference to the file
+ 
+-    addr_ = addr;
+-    size_ = size;
++    addr_       = addr;
++    size_       = size;
++    unmap_addr_ = addr;
++    unmap_size_ = size;
++    return true;
++}
++
++bool MappedFile::open_fd(int fd, uint64_t offset, uint64_t size, std::string * why) {
++    reset();
++    if (fd < 0 || size == 0) {
++        set_why(why, "invalid fd range", nullptr);
++        return false;
++    }
++
++    const long   ps        = ::sysconf(_SC_PAGESIZE);
++    const size_t page_size = (ps > 0) ? static_cast<size_t>(ps) : 4096;
++    const size_t delta     = static_cast<size_t>(offset % page_size);
++    const uint64_t aligned = offset - delta;
++    if (size > static_cast<uint64_t>(SIZE_MAX) - delta) {
++        set_why(why, "file larger than the address space", nullptr);
++        return false;
++    }
++    const size_t map_len = static_cast<size_t>(size + delta);
++
++    void * raw = ::mmap(nullptr, map_len, PROT_READ, MAP_SHARED, fd, static_cast<off_t>(aligned));
++    if (raw == MAP_FAILED) {
++        set_why(why, "mmap failed", std::strerror(errno));
++        return false;
++    }
++
++#    if defined(__linux__)
++    (void) ::posix_fadvise(fd, static_cast<off_t>(aligned), static_cast<off_t>(map_len), POSIX_FADV_SEQUENTIAL);
++    (void) ::posix_fadvise(fd, static_cast<off_t>(aligned), static_cast<off_t>(map_len), POSIX_FADV_WILLNEED);
++#    endif
++
++    unmap_addr_ = raw;
++    unmap_size_ = map_len;
++    addr_       = static_cast<uint8_t *>(raw) + delta;
++    size_       = static_cast<size_t>(size);
+     return true;
+ }
+ 
+ void MappedFile::reset() noexcept {
+-    if (addr_ != nullptr) {
+-        (void) ::munmap(addr_, size_);
++    if (unmap_addr_ != nullptr) {
++        (void) ::munmap(unmap_addr_, unmap_size_);
+     }
+-    addr_ = nullptr;
+-    size_ = 0;
++    addr_       = nullptr;
++    size_       = 0;
++    unmap_addr_ = nullptr;
++    unmap_size_ = 0;
+ }
+ 
+ #elif defined(TRANSCRIBE_MMAP_WIN32)
+@@ -215,18 +254,31 @@ bool MappedFile::open(const std::string & path, std::string * why) {
+         return false;
+     }
+ 
+-    addr_ = addr;
+-    size_ = static_cast<size_t>(file_size.QuadPart);
++    addr_       = addr;
++    size_       = static_cast<size_t>(file_size.QuadPart);
++    unmap_addr_ = addr_;
++    unmap_size_ = size_;
+     prefetch_view(addr_, size_);
+     return true;
+ }
+ 
++bool MappedFile::open_fd(int fd, uint64_t offset, uint64_t size, std::string * why) {
++    (void) fd;
++    (void) offset;
++    (void) size;
++    reset();
++    set_why(why, "fd range mapping is not supported on Windows", nullptr);
++    return false;
++}
++
+ void MappedFile::reset() noexcept {
+-    if (addr_ != nullptr) {
+-        (void) UnmapViewOfFile(addr_);
++    if (unmap_addr_ != nullptr) {
++        (void) UnmapViewOfFile(unmap_addr_);
+     }
+-    addr_ = nullptr;
+-    size_ = 0;
++    addr_       = nullptr;
++    size_       = 0;
++    unmap_addr_ = nullptr;
++    unmap_size_ = 0;
+ }
+ 
+ #else
+@@ -238,9 +290,20 @@ bool MappedFile::open(const std::string & path, std::string * why) {
+     return false;
+ }
+ 
++bool MappedFile::open_fd(int fd, uint64_t offset, uint64_t size, std::string * why) {
++    (void) fd;
++    (void) offset;
++    (void) size;
++    reset();
++    set_why(why, "memory mapping is not supported on this platform", nullptr);
++    return false;
++}
++
+ void MappedFile::reset() noexcept {
+-    addr_ = nullptr;
+-    size_ = 0;
++    addr_       = nullptr;
++    size_       = 0;
++    unmap_addr_ = nullptr;
++    unmap_size_ = 0;
+ }
+ 
+ #endif
+diff --git a/src/transcribe-mmap.h b/src/transcribe-mmap.h
+index 7944b2f..882a5cd 100644
+--- a/src/transcribe-mmap.h
++++ b/src/transcribe-mmap.h
+@@ -22,6 +22,7 @@
+ #pragma once
+ 
+ #include <cstddef>
++#include <cstdint>
+ #include <string>
+ 
+ namespace transcribe {
+@@ -47,19 +48,23 @@ class MappedFile {
+     // and, when `why` is non-null, stores a short reason for the log.
+     bool open(const std::string & path, std::string * why);
+ 
++    // Map `size` bytes starting at `offset` within an open POSIX fd read-only.
++    bool open_fd(int fd, uint64_t offset, uint64_t size, std::string * why);
++
+     // Unmap. Every tensor pointing into the mapping must be dead by now.
+     void reset() noexcept;
+ 
+-    // Page-aligned base of the mapping (MapViewOfFile: allocation-granularity
+-    // aligned). Non-const because ggml's host-pointer buffers take void *;
+-    // the pages are still read-only.
++    // Base address of the mapped slice. Non-const because ggml's host-pointer
++    // buffers take void *; the pages are still read-only.
+     void * addr() const noexcept { return addr_; }
+ 
+     size_t size() const noexcept { return size_; }
+ 
+   private:
+-    void * addr_ = nullptr;
+-    size_t size_ = 0;
++    void * addr_       = nullptr;
++    size_t size_       = 0;
++    void * unmap_addr_ = nullptr;
++    size_t unmap_size_ = 0;
+ };
+ 
+ }  // namespace transcribe
+diff --git a/src/transcribe.cpp b/src/transcribe.cpp
+index 4056786..35efd4c 100644
+--- a/src/transcribe.cpp
++++ b/src/transcribe.cpp
+@@ -1048,23 +1048,9 @@ static transcribe_status load_phases(const struct transcribe_model_load_params *
+     return TRANSCRIBE_OK;
+ }
+ 
+-static transcribe_status transcribe_model_load_file_impl(const char *                                path,
+-                                                         const struct transcribe_model_load_params * params,
+-                                                         struct transcribe_model **                  out_model) {
+-    // Set up ggml's timer before any family's load-timing ggml_time_us() runs
+-    // (Windows/MSVC ÷0 otherwise — see ensure_ggml_time_init).
+-    ensure_ggml_time_init();
+-    if (out_model == nullptr) {
+-        return TRANSCRIBE_ERR_INVALID_ARG;
+-    }
+-    *out_model = nullptr;
+-    if (path == nullptr) {
+-        return TRANSCRIBE_ERR_INVALID_ARG;
+-    }
+-    // NULL params means "all defaults". This is the version-proof
+-    // spelling of defaults — it carries no struct_size, so it always
+-    // matches the running library. A zeroed struct ({0}) is a different
+-    // thing: it claims struct_size == 0 and is rejected below.
++static transcribe_status normalize_load_params(const struct transcribe_model_load_params * params,
++                                               struct transcribe_model_load_params &      params_view,
++                                               const char *                               entry_name) {
+     struct transcribe_model_load_params params_defaults;
+     transcribe_model_load_params_init(&params_defaults);
+     if (params == nullptr) {
+@@ -1073,12 +1059,6 @@ static transcribe_status transcribe_model_load_file_impl(const char *
+     if (const auto st = check_input_struct_size(params->struct_size, k_min_model_params_size); st != TRANSCRIBE_OK) {
+         return st;
+     }
+-    // Full-size view for the family loaders: defaults first, then only the
+-    // prefix the caller's struct_size covers, so every trailing field is
+-    // readable (no_mmap reads false for a caller built before it existed).
+-    // The bools are re-derived from their raw bytes: a C caller can store any
+-    // value there, and loading a non-0/1 byte as bool is UB.
+-    struct transcribe_model_load_params params_view;
+     transcribe_model_load_params_init(&params_view);
+     std::memcpy(&params_view, params,
+                 static_cast<size_t>(std::min<uint64_t>(params->struct_size, sizeof(params_view))));
+@@ -1087,17 +1067,7 @@ static transcribe_status transcribe_model_load_file_impl(const char *
+         std::memcpy(&raw, flag, sizeof(raw));
+         *flag = raw != 0;
+     }
+-    params = &params_view;
+-
+-    // device is validated where the registry is available, in
+-    // load_common::init_backends. NULL means automatic selection; a non-NULL
+-    // handle selects that exact registered device or fails.
+-
+-    // Raw-validate the backend request before the families' first
+-    // enum-typed load of it (see enum_field_raw). init_backends re-checks
+-    // as defense in depth; this boundary check is what makes every
+-    // downstream `params->backend` read defined.
+-    switch (enum_field_raw(&params->backend)) {
++    switch (enum_field_raw(&params_view.backend)) {
+         case TRANSCRIBE_BACKEND_AUTO:
+         case TRANSCRIBE_BACKEND_CPU:
+         case TRANSCRIBE_BACKEND_METAL:
+@@ -1105,12 +1075,52 @@ static transcribe_status transcribe_model_load_file_impl(const char *
+         case TRANSCRIBE_BACKEND_CPU_ACCEL:
+         case TRANSCRIBE_BACKEND_CUDA:
+         case TRANSCRIBE_BACKEND_ROCM:
+-            break;
++            return TRANSCRIBE_OK;
+         default:
+-            transcribe::log_msg(TRANSCRIBE_LOG_LEVEL_ERROR, "transcribe_model_load_file: invalid backend request %d",
+-                                enum_field_raw(&params->backend));
++            transcribe::log_msg(TRANSCRIBE_LOG_LEVEL_ERROR, "%s: invalid backend request %d", entry_name,
++                                enum_field_raw(&params_view.backend));
+             return TRANSCRIBE_ERR_INVALID_ARG;
+     }
++}
++
++static transcribe_status dispatch_gguf_loader(transcribe::Loader &                       loader,
++                                              const struct transcribe_model_load_params * params,
++                                              struct transcribe_model **                  out_model) {
++    const transcribe::Arch * arch = transcribe::find_arch(loader.arch().c_str());
++    if (arch == nullptr) {
++        return TRANSCRIBE_ERR_UNSUPPORTED_ARCH;
++    }
++    if (arch->load_header == nullptr || arch->load_weights == nullptr) {
++        return TRANSCRIBE_ERR_NOT_IMPLEMENTED;
++    }
++
++    const transcribe_status st = load_phases(
++        params, [&](transcribe_model ** out) { return arch->load_header(loader, params, out); },
++        [&](transcribe_model * model) { return arch->load_weights(loader, params, model); }, out_model);
++
++    if (st == TRANSCRIBE_OK && *out_model != nullptr) {
++        (*out_model)->meta = loader.meta();
++    }
++    return st;
++}
++
++static transcribe_status transcribe_model_load_file_impl(const char *                                path,
++                                                         const struct transcribe_model_load_params * params,
++                                                         struct transcribe_model **                  out_model) {
++    ensure_ggml_time_init();
++    if (out_model == nullptr) {
++        return TRANSCRIBE_ERR_INVALID_ARG;
++    }
++    *out_model = nullptr;
++    if (path == nullptr) {
++        return TRANSCRIBE_ERR_INVALID_ARG;
++    }
++    struct transcribe_model_load_params params_view;
++    if (const transcribe_status st = normalize_load_params(params, params_view, "transcribe_model_load_file");
++        st != TRANSCRIBE_OK) {
++        return st;
++    }
++    params = &params_view;
+ 
+     // Format sniff by reading the first four bytes (not the file extension,
+     // which HF/users mislabel): GGUF magic 0x46554747 is the canonical path,
+@@ -1157,44 +1167,44 @@ static transcribe_status transcribe_model_load_file_impl(const char *
+         return load_phases(params, header, weights, out_model);
+     }
+ 
+-    // Header-only GGUF inspection. The Loader is stack-allocated; if
+-    // anything below bails before transferring ownership, its destructor
+-    // frees the gguf_context on unwind.
+     transcribe::Loader loader;
+     if (const transcribe_status st = loader.open(path); st != TRANSCRIBE_OK) {
+         return st;
+     }
++    return dispatch_gguf_loader(loader, params, out_model);
++}
+ 
+-    // Per-family dispatch. The architecture string came from the GGUF KV so
+-    // the loader guarantees it is non-null and NUL-terminated.
+-    const transcribe::Arch * arch = transcribe::find_arch(loader.arch().c_str());
+-    if (arch == nullptr) {
+-        return TRANSCRIBE_ERR_UNSUPPORTED_ARCH;
++static transcribe_status transcribe_model_load_fd_impl(int                                         fd,
++                                                       uint64_t                                    offset,
++                                                       uint64_t                                    size,
++                                                       const struct transcribe_model_load_params * params,
++                                                       struct transcribe_model **                  out_model) {
++    ensure_ggml_time_init();
++    if (out_model == nullptr) {
++        return TRANSCRIBE_ERR_INVALID_ARG;
++    }
++    *out_model = nullptr;
++    if (fd < 0 || size < 4) {
++        return TRANSCRIBE_ERR_INVALID_ARG;
+     }
+ 
+-    // A registered family with no load entry point yet is treated as
+-    // not-implemented at the central dispatch level so a half-wired
+-    // handler does not crash.
+-    if (arch->load_header == nullptr || arch->load_weights == nullptr) {
+-        return TRANSCRIBE_ERR_NOT_IMPLEMENTED;
++    struct transcribe_model_load_params params_view;
++    if (const transcribe_status st = normalize_load_params(params, params_view, "transcribe_model_load_fd");
++        st != TRANSCRIBE_OK) {
++        return st;
+     }
++    params = &params_view;
+ 
+-    // Hand off. The handler may take ownership of the gguf_context via
+-    // loader.release_gguf(); if it doesn't, the Loader destructor frees
+-    // it normally on stack unwinding.
+-    const transcribe_status st = load_phases(
+-        params, [&](transcribe_model ** out) { return arch->load_header(loader, params, out); },
+-        [&](transcribe_model * model) { return arch->load_weights(loader, params, model); }, out_model);
++    uint8_t bytes[4] = {};
++    if (!transcribe::pread_range_exact(transcribe::FdRange{ fd, offset, size }, 0, bytes, sizeof(bytes))) {
++        return TRANSCRIBE_ERR_GGUF;
++    }
+ 
+-    // Copy the string-metadata map onto the model once, centrally. The
+-    // loader read it during open() and outlives the load hooks, so we set it
+-    // here instead of in every per-family handler. `variant` is owned by the
+-    // family (it may default it when stt.variant was absent) and stays on its
+-    // own accessor; this map is the generic general.* / display surface.
+-    if (st == TRANSCRIBE_OK && *out_model != nullptr) {
+-        (*out_model)->meta = loader.meta();
++    transcribe::Loader loader;
++    if (const transcribe_status st = loader.open_fd(fd, offset, size); st != TRANSCRIBE_OK) {
++        return st;
+     }
+-    return st;
++    return dispatch_gguf_loader(loader, params, out_model);
+ }
+ 
+ static void transcribe_model_free_impl(struct transcribe_model * model) {
+@@ -1322,6 +1332,22 @@ extern "C" transcribe_status transcribe_model_load_file(const char *
+     return st;
+ }
+ 
++extern "C" transcribe_status transcribe_model_load_fd(int                                         fd,
++                                                      uint64_t                                    offset,
++                                                      uint64_t                                    size,
++                                                      const struct transcribe_model_load_params * params,
++                                                      struct transcribe_model **                  out_model) {
++    const transcribe_status st = api_guard_status("transcribe_model_load_fd", [&] {
++        const transcribe_status lst = transcribe_model_load_fd_impl(fd, offset, size, params, out_model);
++        return lst == TRANSCRIBE_OK && *out_model != nullptr ? transcribe::resolve_roles(*out_model) : lst;
++    });
++    if (st != TRANSCRIBE_OK && out_model != nullptr && *out_model != nullptr) {
++        transcribe_model_free(*out_model);
++        *out_model = nullptr;
++    }
++    return st;
++}
++
+ extern "C" void transcribe_model_free(struct transcribe_model * model) {
+     api_guard_void("transcribe_model_free", [&] { transcribe_model_free_impl(model); });
+ }

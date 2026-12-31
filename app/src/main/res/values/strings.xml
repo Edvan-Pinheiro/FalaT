@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">FalaT</string>
+    <string name="ime_service_name">FalaT Teclado de Voz</string>
+    <string name="tile_label">Ditado FalaT</string>
+    <string name="notif_channel_dictation">Bolha Flutuante e Ditado</string>
+    <string name="notif_channel_dictation_desc">Controles rápidos para ditar por cima de qualquer aplicativo offline</string>
+</resources>

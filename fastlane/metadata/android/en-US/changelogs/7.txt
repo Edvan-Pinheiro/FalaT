@@ -1,0 +1,5 @@
+FalaT v1.2.2 (versionCode 7):
+- Added a subtle real-time RAM health badge inside the Voice Keyboard center card (green, orange, red) combining process PSS/RSS and system MemoryInfo off the main thread only while the IME is visible.
+- Fixed Android 13+ per-app LocaleManager resolution in System Automatic UI language mode.
+- Updated IME top-right keyboard switch button to a pure vector icon keeping the 282dp fixed layout intact.
+- Friendly localized error mapping across Portuguese, English, and Spanish with silent idle recovery on cancellation.

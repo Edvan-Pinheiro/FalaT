@@ -1,0 +1,17 @@
+FalaT transforma voz em texto 100% localmente no seu Android, sem internet, sem nuvem, sem rastreamento e sem Serviço de Acessibilidade.
+
+Diferente de ditados em nuvem que enviam sua voz para servidores externos, o FalaT roda o modelo neural Cohere Transcribe 2.0 Nano (Q8_0 GGUF) e o detector Silero VAD v6.2 diretamente no processador do celular com zero-copy mmap alinhado em 16 KB.
+
+Privacidade verificável
+- Zero permissão INTERNET no AndroidManifest.xml (nenhum dado pode sair do aparelho).
+- Zero BIND_ACCESSIBILITY_SERVICE (não lê sua tela nem captura toques alheios).
+- Código aberto auditável sob licença MIT, com componentes Apache 2.0 e MIT.
+- Sem Google Play Services, sem Firebase, sem telemetria e com allowBackup desativado.
+
+Recursos principais
+- Teclado de Voz (IME) com altura fixa de 282dp, onda sonora a 60 FPS em rosa #FF2E88, seletor rápido inline de 15 opções sem sair do teclado, espaço traduzido e selo minimalista de RAM em tempo real no cartão central (verde, laranja e vermelho).
+- Bolha Flutuante magnética opcional sobre outros apps com parada automática por Silero VAD opcional e cópia instantânea.
+- Transcrição de arquivos de áudio compartilhados (WhatsApp .opus, .ogg, .m4a, .mp3 e .wav) via ACTION_SEND totalmente offline.
+- 14 idiomas nativos (Português, Inglês, Espanhol, Francês, Alemão, Grego, Italiano, Holandês, Polonês, Chinês, Japonês, Coreano, Vietnamita e Árabe) mais Detecção Automática (AUTO).
+- Descarregamento real da memória RAM após o uso (munmap e mallopt M_PURGE) ou opção Manter na RAM com monitor ao vivo nos Ajustes.
+- Interface multilíngue em Português (Brasil), Inglês e Espanhol com suporte nativo ao idioma por aplicativo do Android 13+.

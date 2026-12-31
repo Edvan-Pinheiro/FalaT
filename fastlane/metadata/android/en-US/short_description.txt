@@ -1,0 +1,1 @@
+100% offline on-device voice dictation and keyboard with zero network access

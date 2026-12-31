@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="falat_bg_obsidian">#0B0C11</color>
+    <color name="falat_surface_card">#12141D</color>
+    <color name="falat_surface_elevated">#1A1D29</color>
+    <color name="falat_pink_primary">#F43F8E</color>
+    <color name="falat_pink_deep">#EC4899</color>
+    <color name="falat_text_primary">#FFFFFF</color>
+    <color name="falat_text_muted">#94A3B8</color>
+</resources>

@@ -1,0 +1,17 @@
+FalaT turns speech into text 100% locally on your Android device, with zero internet access, zero cloud servers, zero tracking, and zero Accessibility Service.
+
+Instead of uploading recordings to remote APIs, FalaT runs Cohere Transcribe 2.0 Nano (Q8_0 GGUF) and Silero VAD v6.2 directly on-device using 16 KB page-aligned zero-copy mmap.
+
+Verifiable privacy
+- Zero INTERNET permission in AndroidManifest.xml (no data can ever leave your phone).
+- Zero BIND_ACCESSIBILITY_SERVICE (never inspects screens or intercepts app events).
+- Fully auditable open-source codebase under the MIT License with Apache 2.0 and MIT native components.
+- Zero Google Play Services, zero analytics, allowBackup disabled, and dependenciesInfo excluded from APKs.
+
+Key capabilities
+- Voice Keyboard (IME) locked to 282dp height, 60 FPS #FF2E88 organic waveform, scrollable inline selector across 15 language options, localized Space label, and a real-time RAM health pill inside the center card (green, amber, red).
+- Optional magnetic Floating Bubble overlay with optional Silero VAD auto-stop and automatic clipboard copy.
+- Local offline transcription of shared audio files (.opus, .ogg, .m4a, .mp3, .wav) via ACTION_SEND.
+- 14 native speech languages (Portuguese, English, Spanish, French, German, Greek, Italian, Dutch, Polish, Chinese, Japanese, Korean, Vietnamese, Arabic) plus Automatic Detection (AUTO).
+- True model memory unloading after idle dictation (munmap plus mallopt M_PURGE) or optional Keep in RAM mode with live telemetry in Settings.
+- Multilingual app UI in Brazilian Portuguese, English, and Spanish with Android 13+ per-app LocaleManager support.
