@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="fastlane/metadata/android/en-US/images/icon.png" alt="FalaT Logo" width="128" height="128" />
+<img src="docs/images/banner_hero_16x9.png" alt="FalaT - 100% Offline Voice Dictation and Keyboard for Android" width="100%" />
 
 # FalaT
 
@@ -48,6 +48,51 @@ uses-permission: name='com.edvan.falat.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
 | `android:usesCleartextTraffic` | Disabled (`false`) | `app/src/main/AndroidManifest.xml` |
 | APK `dependenciesInfo` block | Excluded (`false`) | `app/build.gradle.kts` |
 | External website (`edvan.org`) | Delegated to browser via `ACTION_VIEW` | `ClipboardHelper.kt` |
+
+---
+
+## Security, Privacy, and Honest Engineering Architecture (Verifiable Guarantees)
+
+**FalaT** is built as an honest, auditable open-source tool for everyday mobile dictation. Every privacy guarantee below is enforced by Android OS sandboxing and can be independently verified in the source tree and signed APK:
+
+### 1. Kernel-Level Network Isolation (Zero Audio or Text Egress)
+
+- **Zero network permissions:** `app/src/main/AndroidManifest.xml` declares neither `android.permission.INTERNET`, `ACCESS_NETWORK_STATE`, `ACCESS_WIFI_STATE`, nor `CHANGE_NETWORK_STATE`. Without `INTERNET`, Android denies the `inet` kernel GID to the app process, causing the Linux kernel to block any `AF_INET`/`AF_INET6` socket call across Kotlin, third-party dependencies, and native C++ libraries.
+- **Zero HTTP clients and zero WebViews:** the codebase contains zero references to `Socket`, `ServerSocket`, `HttpURLConnection`, `URL`, `OkHttp`, `Retrofit`, `Ktor`, or `WebView`. The single external link (`EDVAN_WEBSITE_URL = "https://edvan.org"` in `MainActivity.kt`) triggers only upon explicit user tap in Settings and delegates to the system browser via `Intent(Intent.ACTION_VIEW)` in `ClipboardHelper.kt`.
+- **No runtime downloads:** both GGUF models (`cohere-transcribe-2.0-nano-Q8_0.gguf` and `silero-vad-v6.2-F32.gguf`) are SHA-256 verified at build time (`scripts/fetch-models.sh`) and bundled directly inside the APK.
+
+### 2. Ephemeral Local Audio Pipeline (100% On-Device Processing)
+
+- **Capture and immediate cleanup:** `AudioCaptureController.kt` records 16 kHz mono PCM16 audio (`AudioSource.VOICE_RECOGNITION`) into a private temporary file under `context.cacheDir` (`falat_cap_*.pcm`), `AudioChunker.kt` segments speech into bounded windows of up to 30 seconds at quiet RMS pauses, and `DictationCoordinator.kt` deletes the temporary file inside its `finally` block right after completion or cancellation.
+- **Offline audio import:** shared audio files received via `Intent.ACTION_SEND` (`audio/*`) or the local picker are decoded locally via `MediaExtractor` + `MediaCodec` and an embedded RIFF/WAV parser (`OfflineAudioDecoder.kt`).
+- **Native CPU inference and explicit heap purge:** `falat_jni.cpp` executes pinned `transcribe.cpp` (`fcdf11c`) + `ggml` with `TRANSCRIBE_BACKEND_CPU`, mapping weights directly from the APK via `pread` and `mmap` (`transcribe_model_load_fd`). After inference, the intermediate native PCM vector is swapped/freed (`std::vector<float>().swap(pcm)`), and unloading (`nativeUnloadAsr`) frees sessions, unmaps weights, and trims native heaps (`mallopt(M_PURGE)` / `M_PURGE_ALL` and `malloc_trim(0)`).
+
+### 3. Zero Screen Capture, Zero Third-Party Screenshots, and Zero `AccessibilityService`
+
+- **No screen capture APIs:** FalaT never requests or uses `MediaProjection`, `VirtualDisplay`, `PixelCopy`, screen recording, or window scraping.
+- **Zero `BIND_ACCESSIBILITY_SERVICE`:** FalaT declares no accessibility services and inspects no third-party view hierarchies. Text insertion inside other apps uses only Android's standard `InputMethodService` (`FalaTImeService` via `currentInputConnection?.commitText(...)`) or user-initiated clipboard copy (`ClipboardManager`).
+- **Strict scope of optional Floating Bubble:** `OverlayDictationService.kt` uses `SYSTEM_ALERT_WINDOW` (`TYPE_APPLICATION_OVERLAY` with `FLAG_NOT_FOCUSABLE`) solely to render the floating dictation button. On Android, overlay window permission does not grant read access to screen pixels or content belonging to other apps.
+
+### 4. Zero Telemetry, Zero Trackers, and Auditable Dependencies
+
+- **Minimal dependency graph (`gradle/libs.versions.toml`):** only official AndroidX Core, Activity Compose, Lifecycle, DataStore Preferences, Jetpack Compose Material 3, and Kotlin Coroutines. Zero Google Play Services, zero Firebase, zero Crashlytics, zero ad SDKs, and zero analytics.
+- **Zero dynamic code loading:** no `DexClassLoader`, no hidden native downloads, and no device identifier collection (no IMEI, Android ID, MAC address, or location access).
+- **Private user-controlled local storage:** settings live locally in `DataStore` (`falat_prefs` via `SpeechPreferences.kt`), optional transcript history (`filesDir/transcript_history.json` via `TranscriptHistoryRepo.kt`) defaults to 5 entries and can be set to `0` (disabled with immediate file deletion), and local diagnostic logs (`noBackupFilesDir/crash_log.txt` via `CrashLogger.kt`) are capped at 64 KB and never transmitted.
+- **Hardened manifest flags:** `android:allowBackup="false"`, `android:usesCleartextTraffic="false"`, and `dependenciesInfo { includeInApk = false; includeInBundle = false }`.
+
+### 5. Independent Binary Verification Checklist
+
+Anyone can audit the published release APK directly before installing:
+
+| Audit Surface | Guaranteed Property | Verification Command (`FalaT-v1.2.2-arm64.apk`) |
+| :--- | :--- | :--- |
+| Network permissions | Zero `INTERNET` and zero `ACCESS_NETWORK_STATE` | `aapt2 dump permissions FalaT-v1.2.2-arm64.apk` |
+| Manifest and services | Zero `BIND_ACCESSIBILITY_SERVICE`, `allowBackup="false"` | `aapt2 dump xmltree --file AndroidManifest.xml FalaT-v1.2.2-arm64.apk` |
+| Trackers and capture | Zero `MediaProjection`, Firebase, GMS, or ad SDKs | Inspect DEX classes or `app/build.gradle.kts` and `gradle/libs.versions.toml` |
+| 16 KB alignment and signing | 16 KB boundaries (`mod 16384 = 0`) + v2/v3 signatures | `zipalign -c -P 16 4 FalaT-v1.2.2-arm64.apk` and `apksigner verify --verbose --print-certs` |
+| Artifact checksum | Exact SHA-256 match against release manifest | `sha256sum -c SHA256SUMS.txt` |
+
+> **Ongoing commitment (v1.2.2 and upcoming releases such as v1.3.0 Accent Color):** future releases preserve this exact architecture with zero `INTERNET`, zero `AccessibilityService`, zero telemetry, and updated audit notes in this README.
 
 ---
 

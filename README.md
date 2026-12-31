@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="fastlane/metadata/android/pt-BR/images/icon.png" alt="FalaT Logo" width="128" height="128" />
+<img src="docs/images/banner_hero_16x9.png" alt="FalaT - Ditado e Teclado de Voz 100% Offline para Android" width="100%" />
 
 # FalaT
 
@@ -48,6 +48,51 @@ uses-permission: name='com.edvan.falat.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
 | `android:usesCleartextTraffic` | Desativado (`false`) | `app/src/main/AndroidManifest.xml` |
 | `dependenciesInfo` no APK | Excluído (`false`) | `app/build.gradle.kts` |
 | Link externo (`edvan.org`) | Delegado ao navegador via `ACTION_VIEW` | `ClipboardHelper.kt` |
+
+---
+
+## Arquitetura de Segurança, Privacidade e Auditoria Técnica (Garantia Real)
+
+O **FalaT** foi construído como um aplicativo open source honesto para uso real no dia a dia: ele não coleta dados, não conversa com servidores externos e não depende da confiança cega do usuário porque **toda garantia pode ser verificada diretamente no código-fonte e no binário `.apk`**.
+
+### 1. Isolamento de Rede em Nível de Kernel (Zero Áudio ou Texto Enviado para Fora)
+
+- **Ausência absoluta de permissão de rede:** `app/src/main/AndroidManifest.xml` não solicita `android.permission.INTERNET`, `ACCESS_NETWORK_STATE`, `ACCESS_WIFI_STATE` nem `CHANGE_NETWORK_STATE`. No sistema Android, um aplicativo instalado sem `INTERNET` não recebe o GID de kernel `inet`; qualquer tentativa de abrir sockets `AF_INET` ou `AF_INET6` em Kotlin, bibliotecas de terceiros ou código C++ nativo é bloqueada pelo próprio kernel Linux.
+- **Zero clientes HTTP e zero WebViews:** o código-fonte não importa nem instancia `Socket`, `ServerSocket`, `HttpURLConnection`, `URL`, `OkHttp`, `Retrofit`, `Ktor` ou `WebView`. A única URL literal existente no aplicativo (`EDVAN_WEBSITE_URL = "https://edvan.org"` em `MainActivity.kt`) é acionada exclusivamente por clique explícito do usuário nos Ajustes, delegando a abertura ao navegador padrão do aparelho via `Intent(Intent.ACTION_VIEW)` em `ClipboardHelper.kt`.
+- **Modelos embutidos e verificados no build:** os arquivos neurais (`cohere-transcribe-2.0-nano-Q8_0.gguf` e `silero-vad-v6.2-F32.gguf`) são validados por SHA-256 durante a compilação (`scripts/fetch-models.sh`) e empacotados sem compressão dentro do APK. Não existe download em tempo de execução.
+
+### 2. Ciclo de Vida Efêmero do Áudio e Processamento 100% Local
+
+- **Captura e descarte imediato:** em `AudioCaptureController.kt`, o microfone grava PCM16 16 kHz mono (`AudioSource.VOICE_RECOGNITION`) em um arquivo temporário estritamente privado dentro de `context.cacheDir` (`falat_cap_*.pcm`), permitindo ditado contínuo sem estourar a RAM. O `AudioChunker.kt` lê janelas de até 30 segundos no ponto de menor energia RMS e o bloco `finally` de `DictationCoordinator.kt` apaga o arquivo temporário imediatamente após concluir ou cancelar a transcrição.
+- **Importação de áudio sem nuvem:** áudios enviados de outros apps via `Intent.ACTION_SEND` (`audio/*`) ou seletor local são decodificados inteiramente no aparelho em `OfflineAudioDecoder.kt` usando `MediaExtractor` + `MediaCodec` (e leitor RIFF/WAV PCM16 próprio), sem upload de arquivos.
+- **Inferência local com limpeza explícita de memória:** `falat_jni.cpp` executa `transcribe.cpp` (commit fixado `fcdf11c`) + `ggml` com `TRANSCRIBE_BACKEND_CPU`, lendo os pesos via `pread` e `mmap` direto do APK (`transcribe_model_load_fd`). Após `transcribe_run`, o vetor intermediário `pcm` em C++ é zerado e liberado (`std::vector<float>().swap(pcm)`), e ao descarregar o modelo (`nativeUnloadAsr`) o aplicativo libera sessões, desfaz o `mmap` e força devolução de páginas livres ao sistema (`mallopt(M_PURGE)` / `M_PURGE_ALL` e `malloc_trim(0)`).
+
+### 3. Zero Captura de Tela, Zero Prints para Terceiros e Zero `AccessibilityService`
+
+- **Nenhuma API de captura ou leitura de tela:** o FalaT não solicita nem utiliza `MediaProjection`, `VirtualDisplay`, `PixelCopy`, gravação de tela ou captura de janelas de outros aplicativos.
+- **Sem Serviço de Acessibilidade (`BIND_ACCESSIBILITY_SERVICE`):** o projeto não declara serviços de acessibilidade no manifesto e não lê a hierarquia de interface de terceiros. A digitação em outros aplicativos ocorre unicamente pelo canal padrão de teclado do Android (`FalaTImeService` via `InputMethodService` e `currentInputConnection?.commitText(...)`) ou por cópia iniciada na ação do usuário via `ClipboardManager`.
+- **Escopo estrito da Bolha Flutuante (opcional):** quando ativada voluntariamente, `OverlayDictationService.kt` utiliza `SYSTEM_ALERT_WINDOW` (`TYPE_APPLICATION_OVERLAY` com `FLAG_NOT_FOCUSABLE`) apenas para desenhar o botão circular flutuante na tela. Essa permissão no Android permite exibir a própria sobreposição visual, sem conceder acesso de leitura aos pixels ou ao conteúdo de outros aplicativos.
+
+### 4. Zero Telemetria, Zero Rastreadores e Código 100% Auditável
+
+- **Grafo de dependências limpo (`gradle/libs.versions.toml`):** apenas componentes oficiais AndroidX Core, Activity Compose, Lifecycle, DataStore Preferences, Jetpack Compose Material 3 e Kotlin Coroutines. Zero Google Play Services, zero Firebase, zero Crashlytics, zero SDKs de anúncios ou analytics.
+- **Zero carregamento dinâmico ou ofuscação maliciosa:** zero uso de `DexClassLoader`, código binário baixado remotamente ou coleta de identificadores de dispositivo (IMEI, Android ID, MAC ou localização). O código nativo C++ é compilado a partir do código aberto em `app/src/main/cpp/` e do commit público fixado `fcdf11c` de `transcribe.cpp`.
+- **Armazenamento privado sob controle do usuário:** preferências locais ficam em `DataStore` (`falat_prefs` em `SpeechPreferences.kt`); o histórico local (`filesDir/transcript_history.json` em `TranscriptHistoryRepo.kt`) é gravado de forma atômica, limitado por padrão a 5 itens e configurável até `0` (desativado com exclusão imediata); logs de diagnóstico técnico (`noBackupFilesDir/crash_log.txt` em `CrashLogger.kt`) têm teto de 64 KB, botão de limpeza e nunca saem do aparelho.
+- **Proteção contra extração e interceptação:** `android:allowBackup="false"`, `android:usesCleartextTraffic="false"` e `dependenciesInfo { includeInApk = false; includeInBundle = false }`.
+
+### 5. Checklist de Auditoria Independente no APK Publicado
+
+Qualquer auditor ou usuário pode baixar o APK oficial de Release e confirmar estas garantias antes de instalar:
+
+| Superfície Auditada | Garantia Técnica | Como Conferir no APK (`FalaT-v1.2.2-arm64.apk`) |
+| :--- | :--- | :--- |
+| Permissões de rede | Zero `INTERNET` e zero `ACCESS_NETWORK_STATE` | `aapt2 dump permissions FalaT-v1.2.2-arm64.apk` |
+| Manifesto e serviços | Zero `BIND_ACCESSIBILITY_SERVICE`, `allowBackup="false"` | `aapt2 dump xmltree --file AndroidManifest.xml FalaT-v1.2.2-arm64.apk` |
+| Captura de tela / tracking | Zero `MediaProjection`, Firebase, GMS ou Ads | Inspecionar classes DEX ou `app/build.gradle.kts` e `gradle/libs.versions.toml` |
+| Alinhamento e assinatura | Páginas 16 KB (`mod 16384 = 0`) + esquema v2/v3 | `zipalign -c -P 16 4 FalaT-v1.2.2-arm64.apk` e `apksigner verify --verbose --print-certs` |
+| Integridade do arquivo | Hash SHA-256 exato contra lista assinada | `sha256sum -c SHA256SUMS.txt` |
+
+> **Compromisso contínuo (v1.2.2 e próximas releases como v1.3.0):** toda evolução futura do FalaT, incluindo personalização visual de tema e cor de destaque (*Accent Color* na v1.3.0), preserva integralmente a arquitetura sem `INTERNET`, sem `AccessibilityService`, sem telemetria e com esta matriz de auditoria mantida em dia a cada release publicada.
 
 ---
 
