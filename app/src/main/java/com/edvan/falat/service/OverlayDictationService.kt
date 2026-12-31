@@ -39,6 +39,8 @@ import com.edvan.falat.data.DictationSource
 import com.edvan.falat.data.DictationState
 import com.edvan.falat.data.FriendlyErrorMapper
 import com.edvan.falat.system.ClipboardHelper
+import com.edvan.falat.ui.theme.AccentPalette
+import com.edvan.falat.ui.theme.AccentPreset
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -68,6 +70,7 @@ class OverlayDictationService : Service() {
     private var lastNotifSubtitle: String = ""
     private var hideChipRunnable: Runnable? = null
     private var fixedNotifOnlyMode: Boolean = false
+    private var activeAccent = AccentPalette.paletteFor(AccentPreset.ROSE.argb)
 
     private fun strings(): AppStrings =
         AppStrings.forContext(this, coordinator.config.value.appLanguage)
@@ -78,6 +81,7 @@ class OverlayDictationService : Service() {
         super.onCreate()
         windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
         coordinator = (applicationContext as FalaTApp).coordinator
+        activeAccent = AccentPalette.resolveFromConfig(coordinator.config.value)
         createNotificationChannel()
         observeCoordinatorState()
     }
@@ -174,9 +178,25 @@ class OverlayDictationService : Service() {
     private fun observeCoordinatorState() {
         configJob?.cancel()
         configJob = serviceScope.launch {
-            coordinator.config.collect {
-                if (lastNotifSubtitle.isNotEmpty() && (isBubbleVisible || fixedNotifOnlyMode)) {
-                    val refreshed = if (isBubbleVisible) strings().notifBubbleReady else strings().notifTapDictate
+            coordinator.config.collect { cfg ->
+                val nextAccent = AccentPalette.resolveFromConfig(cfg)
+                val accentChanged = nextAccent != activeAccent
+                activeAccent = nextAccent
+                if (accentChanged) {
+                    bubbleView?.setAccentColor(nextAccent.primaryArgb)
+                    (resultChipView?.background as? GradientDrawable)?.setStroke(
+                        dpPx(1).coerceAtLeast(2),
+                        nextAccent.primaryArgb
+                    )
+                    (dismissView?.background as? GradientDrawable)?.setStroke(
+                        dpPx(2),
+                        nextAccent.primaryArgb
+                    )
+                }
+                if ((accentChanged || lastNotifSubtitle.isNotEmpty()) && (isBubbleVisible || fixedNotifOnlyMode)) {
+                    val refreshed = lastNotifSubtitle.ifEmpty {
+                        if (isBubbleVisible) strings().notifBubbleReady else strings().notifTapDictate
+                    }
                     promoteForegroundNotification(refreshed)
                 }
             }
@@ -245,7 +265,9 @@ class OverlayDictationService : Service() {
         val sizePx = dpPx(70)
         val edgeMargin = dpPx(10)
 
-        val orb = BubbleOverlayView(this)
+        val orb = BubbleOverlayView(this).apply {
+            setAccentColor(activeAccent.primaryArgb)
+        }
         val params = WindowManager.LayoutParams(
             sizePx,
             sizePx,
@@ -373,7 +395,7 @@ class OverlayDictationService : Service() {
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
                 setColor(Color.parseColor("#E61A1D29"))
-                setStroke(dpPx(2), Color.parseColor("#F43F8E"))
+                setStroke(dpPx(2), activeAccent.primaryArgb)
             }
             addView(
                 TextView(this@OverlayDictationService).apply {
@@ -405,7 +427,10 @@ class OverlayDictationService : Service() {
     private fun updateDismissHover(hovered: Boolean) {
         val bg = dismissView?.background as? GradientDrawable ?: return
         bg.setColor(
-            Color.parseColor(if (hovered) "#FFF43F8E" else "#E61A1D29")
+            if (hovered) activeAccent.primaryArgb else Color.parseColor("#E61A1D29")
+        )
+        (dismissView?.getChildAt(0) as? TextView)?.setTextColor(
+            if (hovered) activeAccent.onPrimaryArgb else Color.WHITE
         )
     }
 
@@ -431,7 +456,7 @@ class OverlayDictationService : Service() {
             background = GradientDrawable().apply {
                 cornerRadius = dpPx(18).toFloat()
                 setColor(Color.parseColor("#F512141D"))
-                setStroke(dpPx(1).coerceAtLeast(2), Color.parseColor("#F43F8E"))
+                setStroke(dpPx(1).coerceAtLeast(2), activeAccent.primaryArgb)
             }
             setOnClickListener {
                 hideResultChipNow()
@@ -533,6 +558,7 @@ class OverlayDictationService : Service() {
         val uiStr = strings()
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_tile_mic)
+            .setColor(activeAccent.primaryArgb)
             .setContentTitle(uiStr.notifTitle)
             .setContentText(subtitle)
             .setContentIntent(openPi)

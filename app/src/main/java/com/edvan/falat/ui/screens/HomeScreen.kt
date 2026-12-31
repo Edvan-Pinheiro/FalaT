@@ -73,6 +73,9 @@ import com.edvan.falat.data.AppStrings
 import com.edvan.falat.data.DictationState
 import com.edvan.falat.data.SpeechConfig
 import com.edvan.falat.data.SupportedLanguage
+import com.edvan.falat.ui.components.FalaTLogoMark
+import com.edvan.falat.ui.theme.AccentPalette
+import com.edvan.falat.ui.theme.FalaTAccent
 import com.edvan.falat.ui.theme.FalaTColors
 import com.edvan.falat.ui.wave.VoiceWaveDynamics
 
@@ -101,6 +104,7 @@ fun HomeScreen(
     val isListening = state is DictationState.Listening
     val isBusy = state is DictationState.Transcribing || state is DictationState.LoadingModel
     val activeLang = SupportedLanguage.fromCode(config.languageCode)
+    val accent = FalaTAccent
 
     Column(
         modifier = Modifier
@@ -116,9 +120,8 @@ fun HomeScreen(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Image(
-                    painter = painterResource(R.drawable.ic_falat_mark),
-                    contentDescription = "FalaT",
+                FalaTLogoMark(
+                    accentColor = accent.primary,
                     modifier = Modifier.size(34.dp)
                 )
                 Spacer(modifier = Modifier.width(10.dp))
@@ -176,7 +179,7 @@ fun HomeScreen(
             colors = CardDefaults.cardColors(containerColor = FalaTColors.SurfaceCard),
             border = BorderStroke(
                 width = if (isListening) 1.5.dp else 1.dp,
-                color = if (isListening) FalaTColors.PinkPrimary else FalaTColors.BorderSubtle
+                color = if (isListening) accent.primary else FalaTColors.BorderSubtle
             )
         ) {
             Column(
@@ -203,7 +206,7 @@ fun HomeScreen(
                             Icon(
                                 imageVector = Icons.Rounded.Language,
                                 contentDescription = null,
-                                tint = FalaTColors.PinkPrimary,
+                                tint = accent.primary,
                                 modifier = Modifier.size(15.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
@@ -228,7 +231,7 @@ fun HomeScreen(
                             Icon(
                                 imageVector = Icons.Rounded.AutoAwesome,
                                 contentDescription = null,
-                                tint = if (config.vadAutoStopEnabled) FalaTColors.PinkPrimary else FalaTColors.TextSecondary,
+                                tint = if (config.vadAutoStopEnabled) accent.primary else FalaTColors.TextSecondary,
                                 modifier = Modifier.size(14.dp)
                             )
                             Spacer(modifier = Modifier.width(5.dp))
@@ -288,7 +291,7 @@ fun HomeScreen(
                 if (state is DictationState.Failed) {
                     Spacer(modifier = Modifier.height(6.dp))
                     TextButton(onClick = onClearError) {
-                        Text(strings.dismiss, color = FalaTColors.PinkPrimary)
+                        Text(strings.dismiss, color = accent.primary)
                     }
                 }
 
@@ -304,7 +307,7 @@ fun HomeScreen(
                     Icon(
                         imageVector = Icons.Rounded.AudioFile,
                         contentDescription = null,
-                        tint = FalaTColors.PinkPrimary,
+                        tint = accent.primary,
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
@@ -331,7 +334,7 @@ fun HomeScreen(
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(12.dp))
                                 .background(
-                                    if (selected) FalaTColors.PinkGlow else Color.Transparent
+                                    if (selected) accent.glow else Color.Transparent
                                 )
                                 .clickable {
                                     onPickLanguage(lang.code)
@@ -343,7 +346,7 @@ fun HomeScreen(
                         ) {
                             Text(
                                 text = lang.displayName(strings.locale),
-                                color = if (selected) FalaTColors.PinkPrimary else FalaTColors.TextPrimary,
+                                color = if (selected) accent.primary else FalaTColors.TextPrimary,
                                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
                             )
                             Text(
@@ -356,7 +359,7 @@ fun HomeScreen(
             },
             confirmButton = {
                 TextButton(onClick = { showLangDialog = false }) {
-                    Text(strings.close, color = FalaTColors.PinkPrimary)
+                    Text(strings.close, color = accent.primary)
                 }
             }
         )
@@ -371,6 +374,7 @@ private fun FloatingBubbleShortcutCard(
     strings: AppStrings,
     onToggle: (Boolean) -> Unit
 ) {
+    val accent = FalaTAccent
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -379,7 +383,7 @@ private fun FloatingBubbleShortcutCard(
         colors = CardDefaults.cardColors(containerColor = FalaTColors.SurfaceCard),
         border = BorderStroke(
             width = 1.dp,
-            color = if (bubbleRunning) FalaTColors.PinkPrimary.copy(alpha = 0.7f) else FalaTColors.BorderSubtle
+            color = if (bubbleRunning) accent.primary.copy(alpha = 0.7f) else FalaTColors.BorderSubtle
         )
     ) {
         Row(
@@ -403,7 +407,7 @@ private fun FloatingBubbleShortcutCard(
                     Icon(
                         imageVector = Icons.Rounded.RadioButtonChecked,
                         contentDescription = null,
-                        tint = if (bubbleRunning) FalaTColors.PinkPrimary else FalaTColors.TextPrimary,
+                        tint = if (bubbleRunning) accent.primary else FalaTColors.TextPrimary,
                         modifier = Modifier.size(22.dp)
                     )
                 }
@@ -430,8 +434,8 @@ private fun FloatingBubbleShortcutCard(
                 checked = bubbleRunning || enabled,
                 onCheckedChange = onToggle,
                 colors = SwitchDefaults.colors(
-                    checkedThumbColor = FalaTColors.TextPrimary,
-                    checkedTrackColor = FalaTColors.PinkPrimary,
+                    checkedThumbColor = accent.onPrimary,
+                    checkedTrackColor = accent.primary,
                     uncheckedThumbColor = FalaTColors.TextSecondary,
                     uncheckedTrackColor = FalaTColors.SurfaceElevated
                 )
@@ -472,7 +476,7 @@ private fun VoiceWaveformBar(
         }
     }
 
-    val wavePink = Color(0xFFFF2E88)
+    val waveAccent = FalaTAccent.primary
     Canvas(
         modifier = Modifier
             .fillMaxWidth()
@@ -501,7 +505,7 @@ private fun VoiceWaveformBar(
                 val padX = 2.dp.toPx()
                 val padY = 2.2.dp.toPx()
                 drawRoundRect(
-                    color = wavePink.copy(alpha = (amp * 0.28f).coerceIn(0f, 0.32f)),
+                    color = waveAccent.copy(alpha = (amp * 0.28f).coerceIn(0f, 0.32f)),
                     topLeft = Offset(x - padX, top - padY),
                     size = Size(barWidth + padX * 2f, barH + padY * 2f),
                     cornerRadius = CornerRadius(barWidth, barWidth)
@@ -509,7 +513,7 @@ private fun VoiceWaveformBar(
             }
 
             drawRoundRect(
-                color = if (active) wavePink.copy(alpha = alpha) else FalaTColors.BorderSubtle.copy(alpha = 0.9f),
+                color = if (active) waveAccent.copy(alpha = alpha) else FalaTColors.BorderSubtle.copy(alpha = 0.9f),
                 topLeft = Offset(x, top),
                 size = Size(barWidth, barH),
                 cornerRadius = radius
@@ -526,6 +530,7 @@ private fun MicHeroButton(
     strings: AppStrings,
     onClick: () -> Unit
 ) {
+    val accent = FalaTAccent
     val pulse = if (isListening) 1.06f + level * 0.14f else 1f
     val animatedScale by animateFloatAsState(targetValue = pulse, label = "micPulse")
 
@@ -536,14 +541,18 @@ private fun MicHeroButton(
                     .size(116.dp)
                     .scale(animatedScale)
                     .clip(CircleShape)
-                    .background(FalaTColors.PinkGlow)
+                    .background(accent.glow)
             )
         }
         val activeColors = if (isBusy) {
-            listOf(Color(0xFF9D174D), Color(0xFF831843))
+            listOf(
+                Color(AccentPalette.darkenArgb(accent.primaryArgb, 0.56f)),
+                Color(AccentPalette.darkenArgb(accent.primaryArgb, 0.44f))
+            )
         } else {
-            listOf(FalaTColors.PinkPrimary, FalaTColors.PinkDeep)
+            listOf(accent.primary, accent.primaryDark)
         }
+        val busySpinnerTint = Color(AccentPalette.onPrimaryArgb(AccentPalette.darkenArgb(accent.primaryArgb, 0.52f)))
         Box(
             modifier = Modifier
                 .size(88.dp)
@@ -554,21 +563,21 @@ private fun MicHeroButton(
         ) {
             when {
                 isBusy -> CircularProgressIndicator(
-                    color = FalaTColors.TextPrimary,
-                    trackColor = FalaTColors.PinkGlow,
+                    color = busySpinnerTint,
+                    trackColor = accent.glow,
                     strokeWidth = 3.5.dp,
                     modifier = Modifier.size(36.dp)
                 )
                 isListening -> Icon(
                     imageVector = Icons.Rounded.Stop,
                     contentDescription = strings.actionStop,
-                    tint = FalaTColors.TextPrimary,
+                    tint = accent.onPrimary,
                     modifier = Modifier.size(38.dp)
                 )
                 else -> Icon(
                     imageVector = Icons.Rounded.Mic,
                     contentDescription = strings.actionDictate,
-                    tint = FalaTColors.TextPrimary,
+                    tint = accent.onPrimary,
                     modifier = Modifier.size(38.dp)
                 )
             }

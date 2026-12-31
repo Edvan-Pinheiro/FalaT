@@ -17,6 +17,9 @@ import com.edvan.falat.data.SpeechPreferences
 import com.edvan.falat.data.TranscriptEntry
 import com.edvan.falat.data.TranscriptHistoryRepo
 import com.edvan.falat.system.ClipboardHelper
+import com.edvan.falat.system.LauncherIconManager
+import com.edvan.falat.ui.theme.AccentPalette
+import com.edvan.falat.ui.theme.AccentPreset
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -253,6 +256,30 @@ class DictationCoordinator(
 
     fun updateLanguage(code: String) {
         scope.launch { preferences.setLanguage(code) }
+    }
+
+    fun updateAccentPreset(preset: AccentPreset) {
+        scope.launch {
+            preferences.setAccentColor(
+                mode = AccentPalette.MODE_PRESET,
+                presetId = preset.id,
+                argb = preset.argb
+            )
+            LauncherIconManager.applyPreset(context, preset)
+        }
+    }
+
+    fun updateCustomAccentColor(colorArgb: Int) {
+        val opaque = AccentPalette.opaque(colorArgb)
+        val matchedPreset = AccentPalette.nearestPreset(opaque)
+        scope.launch {
+            preferences.setAccentColor(
+                mode = AccentPalette.MODE_CUSTOM,
+                presetId = matchedPreset.id,
+                argb = opaque
+            )
+            LauncherIconManager.applyPreset(context, matchedPreset)
+        }
     }
 
     fun updateStyleClean(clean: Boolean) {

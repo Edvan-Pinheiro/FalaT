@@ -1,0 +1,4 @@
+FalaT v1.3.0 (versionCode 8):
+- New Accent Color selector at the top of Settings with 6 curated presets (FalaT Rose, Soft Blue, Soft Green, Soft Orange, Soft Lavender, Neutral Gray) plus an interactive HSV color picker for custom shades.
+- Instant live theming across all Compose screens, Voice Keyboard (IME), Floating Bubble, and notification with automatic light/dark WCAG foreground contrast.
+- Crisp two-layer vector mark (white T + megaphone with tinted sound waves) and safe launcher icon switching via activity-alias.

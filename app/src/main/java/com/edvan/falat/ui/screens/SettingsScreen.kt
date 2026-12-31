@@ -59,6 +59,10 @@ import com.edvan.falat.data.SpeechConfig
 import com.edvan.falat.data.SupportedLanguage
 import com.edvan.falat.system.ProcessMemoryReader
 import com.edvan.falat.system.ProcessMemorySnapshot
+import com.edvan.falat.ui.components.AccentColorSelectorSection
+import com.edvan.falat.ui.components.HsvColorPickerDialog
+import com.edvan.falat.ui.theme.AccentPreset
+import com.edvan.falat.ui.theme.FalaTAccent
 import com.edvan.falat.ui.theme.FalaTColors
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -71,6 +75,8 @@ fun SettingsScreen(
     modelLoaded: Boolean,
     overlayPermissionGranted: Boolean,
     imeEnabled: Boolean,
+    onSelectAccentPreset: (AccentPreset) -> Unit,
+    onApplyCustomAccent: (Int) -> Unit,
     onSelectAppLanguage: (String) -> Unit,
     onSelectLanguage: (String) -> Unit,
     onStyleCleanChanged: (Boolean) -> Unit,
@@ -89,7 +95,9 @@ fun SettingsScreen(
 ) {
     var showAppLangPicker by remember { mutableStateOf(false) }
     var showLangPicker by remember { mutableStateOf(false) }
+    var showCustomColorPicker by remember { mutableStateOf(false) }
     var memorySnapshot by remember { mutableStateOf(ProcessMemorySnapshot(0, 0)) }
+    val accent = FalaTAccent
 
     // Poll real process PSS/RSS off the main thread while Settings is visible and immediately upon RAM state flips
     LaunchedEffect(modelLoaded, config.keepModelInRam) {
@@ -112,6 +120,14 @@ fun SettingsScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Text(strings.settingsTitle, style = MaterialTheme.typography.headlineSmall)
+
+        // Appearance: instant Accent Color switcher + launcher alias + HSV modal picker
+        AccentColorSelectorSection(
+            config = config,
+            strings = strings,
+            onSelectPreset = onSelectAccentPreset,
+            onOpenCustomPicker = { showCustomColorPicker = true }
+        )
 
         // Section 1: Voice Engine, App Language & Behavior
         SettingsSectionCard(strings.sectionSpeechEngine) {
@@ -154,8 +170,8 @@ fun SettingsScreen(
                         },
                         valueRange = 700f..3000f,
                         colors = SliderDefaults.colors(
-                            thumbColor = FalaTColors.PinkPrimary,
-                            activeTrackColor = FalaTColors.PinkPrimary
+                            thumbColor = accent.primary,
+                            activeTrackColor = accent.primary
                         )
                     )
                 }
@@ -177,7 +193,7 @@ fun SettingsScreen(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.RadioButtonChecked, null, tint = FalaTColors.PinkPrimary)
+                    Icon(Icons.Rounded.RadioButtonChecked, null, tint = accent.primary)
                     Spacer(modifier = Modifier.width(10.dp))
                     Column {
                         Text(strings.floatingBubble, style = MaterialTheme.typography.titleMedium)
@@ -192,17 +208,17 @@ fun SettingsScreen(
                 Switch(
                     checked = config.floatingBubbleEnabled && overlayPermissionGranted,
                     onCheckedChange = onToggleBubble,
-                    colors = pinkSwitchColors()
+                    colors = accentSwitchColors()
                 )
             }
             if (!overlayPermissionGranted) {
                 OutlinedButton(
                     onClick = onOpenOverlayPermission,
                     shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, FalaTColors.PinkPrimary),
+                    border = BorderStroke(1.dp, accent.primary),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(strings.grantOverlay, color = FalaTColors.PinkPrimary)
+                    Text(strings.grantOverlay, color = accent.primary)
                 }
             }
 
@@ -210,7 +226,7 @@ fun SettingsScreen(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Rounded.Keyboard, null, tint = FalaTColors.PinkPrimary)
+                Icon(Icons.Rounded.Keyboard, null, tint = accent.primary)
                 Spacer(modifier = Modifier.width(10.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(strings.voiceKeyboard, style = MaterialTheme.typography.titleMedium)
@@ -238,9 +254,12 @@ fun SettingsScreen(
                     onClick = onShowImePicker,
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = FalaTColors.PinkPrimary)
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = accent.primary,
+                        contentColor = accent.onPrimary
+                    )
                 ) {
-                    Text(strings.select)
+                    Text(strings.select, fontWeight = FontWeight.SemiBold)
                 }
             }
 
@@ -250,14 +269,14 @@ fun SettingsScreen(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.NotificationsActive, null, tint = FalaTColors.PinkPrimary)
+                    Icon(Icons.Rounded.NotificationsActive, null, tint = accent.primary)
                     Spacer(modifier = Modifier.width(10.dp))
                     Text(strings.fixedNotification, style = MaterialTheme.typography.titleMedium)
                 }
                 Switch(
                     checked = config.fixedNotificationEnabled,
                     onCheckedChange = onFixedNotifChanged,
-                    colors = pinkSwitchColors()
+                    colors = accentSwitchColors()
                 )
             }
             if (config.fixedNotificationEnabled) {
@@ -271,8 +290,8 @@ fun SettingsScreen(
                     },
                     valueRange = 0f..2000f,
                     colors = SliderDefaults.colors(
-                        thumbColor = FalaTColors.PinkPrimary,
-                        activeTrackColor = FalaTColors.PinkPrimary
+                        thumbColor = accent.primary,
+                        activeTrackColor = accent.primary
                     )
                 )
             }
@@ -309,7 +328,7 @@ fun SettingsScreen(
                     Text(
                         text = if (config.historyLimit == 0) strings.historyDisabledLabel else "${strings.historyUpToPrefix} ${config.historyLimit}",
                         style = MaterialTheme.typography.labelMedium.copy(
-                            color = if (config.historyLimit == 0) FalaTColors.TextSecondary else FalaTColors.PinkPrimary
+                            color = if (config.historyLimit == 0) FalaTColors.TextSecondary else accent.primary
                         )
                     )
                 }
@@ -324,14 +343,14 @@ fun SettingsScreen(
                                 .weight(1f)
                                 .height(38.dp)
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(if (selected) FalaTColors.PinkPrimary else FalaTColors.SurfaceElevated)
+                                .background(if (selected) accent.primary else FalaTColors.SurfaceElevated)
                                 .clickable { onHistoryLimitChanged(option) },
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 text = option.toString(),
                                 style = MaterialTheme.typography.labelMedium.copy(
-                                    color = Color.White,
+                                    color = if (selected) accent.onPrimary else Color.White,
                                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
                                 )
                             )
@@ -367,7 +386,7 @@ fun SettingsScreen(
                     Icon(
                         imageVector = Icons.Rounded.AutoAwesome,
                         contentDescription = null,
-                        tint = FalaTColors.PinkPrimary,
+                        tint = accent.primary,
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(10.dp))
@@ -392,7 +411,7 @@ fun SettingsScreen(
                         Icon(
                             imageVector = Icons.Rounded.Language,
                             contentDescription = null,
-                            tint = FalaTColors.PinkPrimary,
+                            tint = accent.primary,
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(10.dp))
@@ -428,7 +447,7 @@ fun SettingsScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(if (selected) FalaTColors.PinkGlow else Color.Transparent)
+                                .background(if (selected) accent.glow else Color.Transparent)
                                 .clickable {
                                     onSelectAppLanguage(appLang.code)
                                     showAppLangPicker = false
@@ -439,7 +458,7 @@ fun SettingsScreen(
                         ) {
                             Text(
                                 text = strings.appLanguageDisplayName(appLang),
-                                color = if (selected) FalaTColors.PinkPrimary else FalaTColors.TextPrimary,
+                                color = if (selected) accent.primary else FalaTColors.TextPrimary,
                                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
                             )
                             Text(appLang.shortTag, style = MaterialTheme.typography.labelMedium)
@@ -449,7 +468,7 @@ fun SettingsScreen(
             },
             confirmButton = {
                 TextButton(onClick = { showAppLangPicker = false }) {
-                    Text(strings.close, color = FalaTColors.PinkPrimary)
+                    Text(strings.close, color = accent.primary)
                 }
             }
         )
@@ -471,7 +490,7 @@ fun SettingsScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(if (selected) FalaTColors.PinkGlow else Color.Transparent)
+                                .background(if (selected) accent.glow else Color.Transparent)
                                 .clickable {
                                     onSelectLanguage(lang.code)
                                     showLangPicker = false
@@ -481,7 +500,7 @@ fun SettingsScreen(
                         ) {
                             Text(
                                 text = lang.displayName(strings.locale),
-                                color = if (selected) FalaTColors.PinkPrimary else FalaTColors.TextPrimary,
+                                color = if (selected) accent.primary else FalaTColors.TextPrimary,
                                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
                             )
                             Text(lang.shortTag, style = MaterialTheme.typography.labelMedium)
@@ -491,8 +510,20 @@ fun SettingsScreen(
             },
             confirmButton = {
                 TextButton(onClick = { showLangPicker = false }) {
-                    Text(strings.close, color = FalaTColors.PinkPrimary)
+                    Text(strings.close, color = accent.primary)
                 }
+            }
+        )
+    }
+
+    if (showCustomColorPicker) {
+        HsvColorPickerDialog(
+            initialArgb = accent.primaryArgb,
+            strings = strings,
+            onDismiss = { showCustomColorPicker = false },
+            onApply = { pickedArgb ->
+                onApplyCustomAccent(pickedArgb)
+                showCustomColorPicker = false
             }
         )
     }
@@ -503,6 +534,7 @@ private fun SettingsSectionCard(
     title: String,
     content: @Composable () -> Unit
 ) {
+    val accent = FalaTAccent
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
@@ -516,7 +548,7 @@ private fun SettingsSectionCard(
             Text(
                 text = title,
                 style = MaterialTheme.typography.labelMedium.copy(
-                    color = FalaTColors.PinkPrimary,
+                    color = accent.primary,
                     fontWeight = FontWeight.Bold
                 )
             )
@@ -567,15 +599,15 @@ private fun SettingSwitchRow(
         Switch(
             checked = checked,
             onCheckedChange = onCheckedChange,
-            colors = pinkSwitchColors()
+            colors = accentSwitchColors()
         )
     }
 }
 
 @Composable
-private fun pinkSwitchColors() = SwitchDefaults.colors(
-    checkedThumbColor = FalaTColors.TextPrimary,
-    checkedTrackColor = FalaTColors.PinkPrimary,
+private fun accentSwitchColors() = SwitchDefaults.colors(
+    checkedThumbColor = FalaTAccent.onPrimary,
+    checkedTrackColor = FalaTAccent.primary,
     uncheckedThumbColor = FalaTColors.TextSecondary,
     uncheckedTrackColor = FalaTColors.SurfaceElevated
 )

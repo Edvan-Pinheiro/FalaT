@@ -7,7 +7,7 @@
 **Ditado e Teclado de Voz 100% Offline para Android.**
 Processamento 100% local no dispositivo. Zero nuvem. Zero permissão `INTERNET`. Zero Serviço de Acessibilidade. Código aberto auditável.
 
-[English README](README.en.md) | [Baixar APK v1.2.2](https://github.com/Edvan-Pinheiro/FalaT/releases/tag/v1.2.2) | [Espelho GitLab](https://gitlab.com/edvan.org/FalaT) | [Site Oficial (edvan.org)](https://edvan.org) | [Licença MIT](LICENSE) | [Avisos de Terceiros](THIRD_PARTY_NOTICES.md)
+[English README](README.en.md) | [Baixar APK v1.3.0](https://github.com/Edvan-Pinheiro/FalaT/releases/tag/v1.3.0) | [Espelho GitLab](https://gitlab.com/edvan.org/FalaT) | [Site Oficial (edvan.org)](https://edvan.org) | [Licença MIT](LICENSE) | [Avisos de Terceiros](THIRD_PARTY_NOTICES.md)
 
 </div>
 
@@ -27,7 +27,7 @@ A maioria dos teclados e ditados por voz envia cada gravação do usuário para 
 
 ## Prova Real de Permissões (Auditável via `aapt2`)
 
-Saída verificada diretamente no artefato assinado `FalaT-v1.2.2-arm64.apk`:
+Saída verificada diretamente no artefato assinado `FalaT-v1.3.0-arm64.apk`:
 
 ```text
 package: com.edvan.falat
@@ -40,7 +40,7 @@ permission: com.edvan.falat.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
 uses-permission: name='com.edvan.falat.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
 ```
 
-| Verificação de Privacidade | Estado no FalaT v1.2.2 | Onde auditar |
+| Verificação de Privacidade | Estado no FalaT v1.3.0 | Onde auditar |
 | :--- | :--- | :--- |
 | `android.permission.INTERNET` | Ausente (0 declarações) | `app/src/main/AndroidManifest.xml` |
 | `BIND_ACCESSIBILITY_SERVICE` | Ausente (0 serviços) | `app/src/main/AndroidManifest.xml` |
@@ -84,15 +84,15 @@ O **FalaT** foi construído como um aplicativo open source honesto para uso real
 
 Qualquer auditor ou usuário pode baixar o APK oficial de Release e confirmar estas garantias antes de instalar:
 
-| Superfície Auditada | Garantia Técnica | Como Conferir no APK (`FalaT-v1.2.2-arm64.apk`) |
+| Superfície Auditada | Garantia Técnica | Como Conferir no APK (`FalaT-v1.3.0-arm64.apk`) |
 | :--- | :--- | :--- |
-| Permissões de rede | Zero `INTERNET` e zero `ACCESS_NETWORK_STATE` | `aapt2 dump permissions FalaT-v1.2.2-arm64.apk` |
-| Manifesto e serviços | Zero `BIND_ACCESSIBILITY_SERVICE`, `allowBackup="false"` | `aapt2 dump xmltree --file AndroidManifest.xml FalaT-v1.2.2-arm64.apk` |
+| Permissões de rede | Zero `INTERNET` e zero `ACCESS_NETWORK_STATE` | `aapt2 dump permissions FalaT-v1.3.0-arm64.apk` |
+| Manifesto e serviços | Zero `BIND_ACCESSIBILITY_SERVICE`, `allowBackup="false"` | `aapt2 dump xmltree --file AndroidManifest.xml FalaT-v1.3.0-arm64.apk` |
 | Captura de tela / tracking | Zero `MediaProjection`, Firebase, GMS ou Ads | Inspecionar classes DEX ou `app/build.gradle.kts` e `gradle/libs.versions.toml` |
-| Alinhamento e assinatura | Páginas 16 KB (`mod 16384 = 0`) + esquema v2/v3 | `zipalign -c -P 16 4 FalaT-v1.2.2-arm64.apk` e `apksigner verify --verbose --print-certs` |
+| Alinhamento e assinatura | Páginas 16 KB (`mod 16384 = 0`) + esquema v2/v3 | `zipalign -c -P 16 4 FalaT-v1.3.0-arm64.apk` e `apksigner verify --verbose --print-certs` |
 | Integridade do arquivo | Hash SHA-256 exato contra lista assinada | `sha256sum -c SHA256SUMS.txt` |
 
-> **Compromisso contínuo (v1.2.2 e próximas releases como v1.3.0):** toda evolução futura do FalaT, incluindo personalização visual de tema e cor de destaque (*Accent Color* na v1.3.0), preserva integralmente a arquitetura sem `INTERNET`, sem `AccessibilityService`, sem telemetria e com esta matriz de auditoria mantida em dia a cada release publicada.
+> **Compromisso contínuo (v1.3.0 e futuras versões):** a personalização de cores (**Accent Color**) introduzida na v1.3.0 usa apenas persistência local em `DataStore` e declarações estáticas de `activity-alias`, preservando integralmente a arquitetura sem `INTERNET`, sem `AccessibilityService` e sem telemetria.
 
 ---
 
@@ -106,9 +106,15 @@ Qualquer auditor ou usuário pode baixar o APK oficial de Release e confirmar es
 | :---: | :---: | :---: |
 | <img src="fastlane/metadata/android/pt-BR/images/phoneScreenshots/4.png" width="240" alt="Seletor rapido inline de 15 idiomas sem sair do teclado" /> | <img src="fastlane/metadata/android/pt-BR/images/phoneScreenshots/5.png" width="240" alt="Tela de Ajustes com monitor real de RAM e controles" /> | <img src="fastlane/metadata/android/pt-BR/images/phoneScreenshots/6.png" width="240" alt="Privacidade, limite configuravel de historico e link edvan.org" /> |
 
+| Seletor Accent Color (Ajustes) | Teclado de Voz em Azul Suave |
+| :---: | :---: |
+| <img src="fastlane/metadata/android/pt-BR/images/phoneScreenshots/7.png" width="240" alt="Seletor Accent Color com presets e seletor HSV no topo de Ajustes" /> | <img src="fastlane/metadata/android/pt-BR/images/phoneScreenshots/8.png" width="240" alt="Teclado de Voz FalaT no tema Azul Suave com logotipo vetorial de duas camadas" /> |
+
 ---
 
 ## Principais Recursos
+
+- **Personalização Completa de Cor (**Accent Color** no v1.3.0)**: barra horizontal no topo dos Ajustes com 6 presets oficiais (`Rosa Oficial FalaT #FF2E88`, `Azul Suave #2F8EFF`, `Verde Suave #34C77B`, `Laranja Suave #F59342`, `Lavanda Suave #8E7CFF` e `Cinza Neutro #9CA3AF`) além de seletor modal **HSV** completo. A cor escolhida atualiza instantaneamente todas as telas Compose, o Teclado de Voz, a Bolha Flutuante, a notificação fixa, o logotipo vetorial em 2 camadas (preservando o `T` + megafone brancos e tingindo apenas as duas ondas sonoras) com cálculo automático de contraste WCAG e troca segura do ícone no launcher via `activity-alias`.
 
 - **Teclado de Voz (IME) com altura travada de 282dp**: integra ícone de configurações, chip de idioma com seletor rolável inline (sem abandonar o app em uso), botão de troca de teclado apenas com ícone vetorial (`ic_keyboard.xml`), onda sonora orgânica a 60 FPS em `#FF2E88`, botão principal com trava anti-duplo-clique durante transcrição, espaço traduzido por idioma e botões vetoriais de Backspace (com repetição acelerada ao segurar) e Enter.
 - **Selo Minimalista de RAM em Tempo Real no Teclado**: posicionado no canto superior direito do cartão central com reserva simétrica de margens para zero colisão com mensagens de status. Atualiza em `Dispatchers.IO` a cada `650 ms` somente enquanto o teclado está visível (`onStartInputView` a `onFinishInputView`), reutilizando drawables sem causar relayout na animação 60 FPS.
@@ -186,7 +192,7 @@ O indicador combina o uso real do processo (`Debug.MemoryInfo.totalPss` com fall
 # 2. Baixar os dois modelos GGUF oficiais com validacao obrigatoria de SHA-256
 ./scripts/fetch-models.sh
 
-# 3. Rodar todos os 73 testes unitarios/Robolectric (SDKs 26 a 35) e o Android Lint
+# 3. Rodar todos os 93 testes unitarios/Robolectric (SDKs 26 a 35) e o Android Lint
 ./gradlew testDebugUnitTest lintDebug --no-daemon
 
 # 4. Compilar o APK Release arm64-v8a sem bloqueio de pagina
@@ -195,33 +201,33 @@ O indicador combina o uso real do processo (`Debug.MemoryInfo.totalPss` com fall
 # 5. Alinhar bibliotecas ELF e modelos GGUF em fronteiras exatas de 16 KB (mod 16384 = 0)
 python3 scripts/align_apk_assets.py \
   app/build/outputs/apk/release/app-release-unsigned.apk \
-  dist/FalaT-v1.2.2-arm64-aligned.apk
+  dist/FalaT-v1.3.0-arm64-aligned.apk
 
 # 6. Verificar alinhamento de 16 KB e assinar com apksigner (esquemas v2/v3 sem v1 para preservar offsets)
-zipalign -c -P 16 4 dist/FalaT-v1.2.2-arm64-aligned.apk
+zipalign -c -P 16 4 dist/FalaT-v1.3.0-arm64-aligned.apk
 apksigner sign \
   --ks "$FALAT_KEYSTORE" \
   --v1-signing-enabled false \
   --v2-signing-enabled true \
   --v3-signing-enabled true \
-  --out dist/FalaT-v1.2.2-arm64.apk \
-  dist/FalaT-v1.2.2-arm64-aligned.apk
+  --out dist/FalaT-v1.3.0-arm64.apk \
+  dist/FalaT-v1.3.0-arm64-aligned.apk
 ```
 
 ---
 
-## Verificação de Integridade e Assinatura (v1.2.2)
+## Verificação de Integridade e Assinatura (v1.3.0)
 
 ### Artefato Final de Release
 
 | Item | Valor Oficial |
 | :--- | :--- |
-| Arquivo | `FalaT-v1.2.2-arm64.apk` |
-| Versão / `versionCode` | `1.2.2` / `7` |
+| Arquivo | `FalaT-v1.3.0-arm64.apk` |
+| Versão / `versionCode` | `1.3.0` / `8` |
 | Pacote Android | `com.edvan.falat` |
 | Arquitetura | `arm64-v8a` (mínimo Android 8.0 Oreo, API 26) |
-| Tamanho exato | `534.711.061` bytes |
-| **SHA-256 do APK** | `d53520d52a8b29cdc8aec00259dc402dc3a9ef25f2db162b38aabe69367ca173` |
+| Tamanho exato | `535.092.767` bytes |
+| **SHA-256 do APK** | `a1aa18de6b7c426b86cc1e4ee00f80eca0cdc91c6f75f86523520f6c0911fc32` |
 | Assinatura APK | Scheme v2 e v3 (`v1=false`) |
 | Certificado (`DN`) | `CN=FalaT, OU=Android, O=Edvan Pinheiro, L=Sao Paulo, ST=SP, C=BR` |
 | **SHA-256 do Certificado** | `916d474878c1ccdd670d789129caa8b44b6dc164dd454b56a7730a95acadbd10` |
@@ -230,8 +236,8 @@ Para validar localmente antes de instalar:
 
 ```bash
 sha256sum -c SHA256SUMS.txt
-apksigner verify --verbose --print-certs FalaT-v1.2.2-arm64.apk
-zipalign -c -P 16 4 FalaT-v1.2.2-arm64.apk
+apksigner verify --verbose --print-certs FalaT-v1.3.0-arm64.apk
+zipalign -c -P 16 4 FalaT-v1.3.0-arm64.apk
 ```
 
 ### Modelos Embutidos (Validados em Build)

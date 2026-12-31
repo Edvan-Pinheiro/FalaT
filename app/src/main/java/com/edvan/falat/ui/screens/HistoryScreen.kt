@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import com.edvan.falat.data.AppStrings
 import com.edvan.falat.data.SupportedLanguage
 import com.edvan.falat.data.TranscriptEntry
+import com.edvan.falat.ui.theme.FalaTAccent
 import com.edvan.falat.ui.theme.FalaTColors
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -56,6 +57,7 @@ fun HistoryScreen(
     onClearAll: () -> Unit
 ) {
     var confirmClear by remember { mutableStateOf(false) }
+    val accent = FalaTAccent
 
     Column(
         modifier = Modifier
@@ -76,7 +78,7 @@ fun HistoryScreen(
             }
             if (entries.isNotEmpty()) {
                 TextButton(onClick = { confirmClear = true }) {
-                    Text(strings.clear, color = FalaTColors.PinkPrimary)
+                    Text(strings.clear, color = accent.primary)
                 }
             }
         }
@@ -100,7 +102,7 @@ fun HistoryScreen(
                     Icon(
                         imageVector = Icons.Rounded.History,
                         contentDescription = null,
-                        tint = FalaTColors.PinkPrimary,
+                        tint = accent.primary,
                         modifier = Modifier.size(36.dp)
                     )
                     Text(strings.historyEmpty, style = MaterialTheme.typography.titleMedium)
@@ -140,7 +142,7 @@ fun HistoryScreen(
                         onClearAll()
                     }
                 ) {
-                    Text(strings.delete, color = FalaTColors.PinkPrimary)
+                    Text(strings.delete, color = accent.primary)
                 }
             },
             dismissButton = {
@@ -163,6 +165,7 @@ private fun HistoryCard(
     val formatter = remember { SimpleDateFormat("dd/MM HH:mm", Locale.getDefault()) }
     val timeStr = remember(entry.timestampMs) { formatter.format(Date(entry.timestampMs)) }
     val langTag = SupportedLanguage.fromCode(entry.languageCode).shortTag
+    val accent = FalaTAccent
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -180,7 +183,7 @@ private fun HistoryCard(
                     Surface(shape = RoundedCornerShape(999.dp), color = FalaTColors.SurfaceElevated) {
                         Text(
                             text = strings.sourceLabel(entry.source),
-                            style = MaterialTheme.typography.labelMedium.copy(color = FalaTColors.PinkPrimary),
+                            style = MaterialTheme.typography.labelMedium.copy(color = accent.primary),
                             modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
                         )
                     }
@@ -208,7 +211,7 @@ private fun HistoryCard(
                 horizontalArrangement = Arrangement.End
             ) {
                 IconButton(onClick = onCopy) {
-                    Icon(Icons.Rounded.ContentCopy, contentDescription = strings.copyDesc, tint = FalaTColors.PinkPrimary)
+                    Icon(Icons.Rounded.ContentCopy, contentDescription = strings.copyDesc, tint = accent.primary)
                 }
                 IconButton(onClick = onShare) {
                     Icon(Icons.Rounded.Share, contentDescription = strings.shareDesc, tint = FalaTColors.TextPrimary)

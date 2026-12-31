@@ -25,13 +25,14 @@ internal class VoiceWaveView(context: Context) : View(context) {
 
     private var frameScheduled = false
     private var lastFrameNanos = 0L
+    private var activeAccentArgb: Int = PINK_ACTIVE
 
     private val barPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = PINK_ACTIVE
+        color = activeAccentArgb
         style = Paint.Style.FILL
     }
     private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = PINK_ACTIVE
+        color = activeAccentArgb
         style = Paint.Style.FILL
     }
     private val barRect = RectF()
@@ -65,6 +66,15 @@ internal class VoiceWaveView(context: Context) : View(context) {
 
     init {
         dynamics.reset()
+    }
+
+    fun setAccentColor(argb: Int) {
+        val opaque = argb or 0xFF000000.toInt()
+        if (activeAccentArgb == opaque) return
+        activeAccentArgb = opaque
+        barPaint.color = opaque
+        glowPaint.color = opaque
+        invalidate()
     }
 
     fun updateState(listening: Boolean, busy: Boolean, level: Float = 0f) {

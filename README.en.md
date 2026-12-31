@@ -7,7 +7,7 @@
 **100% Offline Voice Dictation and Keyboard for Android.**
 100% On-Device Local Processing. Zero Cloud. Zero `INTERNET` Permission. Zero Accessibility Service. Auditable Open Source.
 
-[Versão em Português (README.md)](README.md) | [Download APK v1.2.2](https://github.com/Edvan-Pinheiro/FalaT/releases/tag/v1.2.2) | [GitLab Mirror](https://gitlab.com/edvan.org/FalaT) | [Official Website (edvan.org)](https://edvan.org) | [MIT License](LICENSE) | [Third-Party Notices](THIRD_PARTY_NOTICES.md)
+[Versão em Português (README.md)](README.md) | [Download APK v1.3.0](https://github.com/Edvan-Pinheiro/FalaT/releases/tag/v1.3.0) | [GitLab Mirror](https://gitlab.com/edvan.org/FalaT) | [Official Website (edvan.org)](https://edvan.org) | [MIT License](LICENSE) | [Third-Party Notices](THIRD_PARTY_NOTICES.md)
 
 </div>
 
@@ -27,7 +27,7 @@ Most mobile dictation keyboards stream your voice recordings to external cloud s
 
 ## Verifiable Manifest Permissions (`aapt2` Output)
 
-Verified directly on the signed `FalaT-v1.2.2-arm64.apk`:
+Verified directly on the signed `FalaT-v1.3.0-arm64.apk`:
 
 ```text
 package: com.edvan.falat
@@ -40,7 +40,7 @@ permission: com.edvan.falat.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
 uses-permission: name='com.edvan.falat.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
 ```
 
-| Privacy Audit Check | FalaT v1.2.2 Status | Source Reference |
+| Privacy Audit Check | FalaT v1.3.0 Status | Source Reference |
 | :--- | :--- | :--- |
 | `android.permission.INTERNET` | Absent (0 declarations) | `app/src/main/AndroidManifest.xml` |
 | `BIND_ACCESSIBILITY_SERVICE` | Absent (0 services) | `app/src/main/AndroidManifest.xml` |
@@ -84,15 +84,15 @@ uses-permission: name='com.edvan.falat.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
 
 Anyone can audit the published release APK directly before installing:
 
-| Audit Surface | Guaranteed Property | Verification Command (`FalaT-v1.2.2-arm64.apk`) |
+| Audit Surface | Guaranteed Property | Verification Command (`FalaT-v1.3.0-arm64.apk`) |
 | :--- | :--- | :--- |
-| Network permissions | Zero `INTERNET` and zero `ACCESS_NETWORK_STATE` | `aapt2 dump permissions FalaT-v1.2.2-arm64.apk` |
-| Manifest and services | Zero `BIND_ACCESSIBILITY_SERVICE`, `allowBackup="false"` | `aapt2 dump xmltree --file AndroidManifest.xml FalaT-v1.2.2-arm64.apk` |
+| Network permissions | Zero `INTERNET` and zero `ACCESS_NETWORK_STATE` | `aapt2 dump permissions FalaT-v1.3.0-arm64.apk` |
+| Manifest and services | Zero `BIND_ACCESSIBILITY_SERVICE`, `allowBackup="false"` | `aapt2 dump xmltree --file AndroidManifest.xml FalaT-v1.3.0-arm64.apk` |
 | Trackers and capture | Zero `MediaProjection`, Firebase, GMS, or ad SDKs | Inspect DEX classes or `app/build.gradle.kts` and `gradle/libs.versions.toml` |
-| 16 KB alignment and signing | 16 KB boundaries (`mod 16384 = 0`) + v2/v3 signatures | `zipalign -c -P 16 4 FalaT-v1.2.2-arm64.apk` and `apksigner verify --verbose --print-certs` |
+| 16 KB alignment and signing | 16 KB boundaries (`mod 16384 = 0`) + v2/v3 signatures | `zipalign -c -P 16 4 FalaT-v1.3.0-arm64.apk` and `apksigner verify --verbose --print-certs` |
 | Artifact checksum | Exact SHA-256 match against release manifest | `sha256sum -c SHA256SUMS.txt` |
 
-> **Ongoing commitment (v1.2.2 and upcoming releases such as v1.3.0 Accent Color):** future releases preserve this exact architecture with zero `INTERNET`, zero `AccessibilityService`, zero telemetry, and updated audit notes in this README.
+> **Ongoing commitment (v1.3.0 and future releases):** the dynamic Accent Color selector introduced in v1.3.0 uses only local DataStore preferences and static `activity-alias` launcher declarations, preserving zero `INTERNET`, zero `AccessibilityService`, and zero telemetry.
 
 ---
 
@@ -105,6 +105,10 @@ Anyone can audit the published release APK directly before installing:
 | Inline 15-Option Picker | Voice Engine Settings | Privacy, History Limit and Footer |
 | :---: | :---: | :---: |
 | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="240" alt="Scrollable inline 15-option speech language picker" /> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" width="240" alt="Settings screen with live RAM monitor" /> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6.png" width="240" alt="Privacy, history limit, and edvan.org footer" /> |
+
+| Accent Color Picker (Settings) | Voice Keyboard in Soft Blue |
+| :---: | :---: |
+| <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/7.png" width="240" alt="Accent Color selector at the top of Settings with 6 presets and custom HSV picker" /> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/8.png" width="240" alt="FalaT Voice Keyboard themed in Soft Blue with two-layer white and blue vector mark" /> |
 
 ---
 
@@ -157,14 +161,14 @@ FalaT uses **zero-copy `mmap` directly from the APK** (`transcribe_model_load_fd
 ./gradlew testDebugUnitTest lintDebug assembleRelease -PtargetAbis=arm64-v8a --no-daemon
 python3 scripts/align_apk_assets.py \
   app/build/outputs/apk/release/app-release-unsigned.apk \
-  dist/FalaT-v1.2.2-arm64-aligned.apk
-zipalign -c -P 16 4 dist/FalaT-v1.2.2-arm64-aligned.apk
+  dist/FalaT-v1.3.0-arm64-aligned.apk
+zipalign -c -P 16 4 dist/FalaT-v1.3.0-arm64-aligned.apk
 ```
 
-### Official Release v1.2.2 Checksums
+### Official Release v1.3.0 Checksums
 
-- **APK**: `FalaT-v1.2.2-arm64.apk` (`534,711,061` bytes, `versionCode 7`, `arm64-v8a`, `minSdk 26`, `targetSdk 35`)
-- **APK SHA-256**: `d53520d52a8b29cdc8aec00259dc402dc3a9ef25f2db162b38aabe69367ca173`
+- **APK**: `FalaT-v1.3.0-arm64.apk` (`535,092,767` bytes, `versionCode 8`, `arm64-v8a`, `minSdk 26`, `targetSdk 35`)
+- **APK SHA-256**: `a1aa18de6b7c426b86cc1e4ee00f80eca0cdc91c6f75f86523520f6c0911fc32`
 - **Signer DN**: `CN=FalaT, OU=Android, O=Edvan Pinheiro, L=Sao Paulo, ST=SP, C=BR` (Scheme v2/v3, `v1=false`)
 - **Signing Cert SHA-256**: `916d474878c1ccdd670d789129caa8b44b6dc164dd454b56a7730a95acadbd10`
 

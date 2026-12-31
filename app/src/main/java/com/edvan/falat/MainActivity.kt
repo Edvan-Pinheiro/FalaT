@@ -54,6 +54,8 @@ import com.edvan.falat.system.ClipboardHelper
 import com.edvan.falat.ui.screens.HistoryScreen
 import com.edvan.falat.ui.screens.HomeScreen
 import com.edvan.falat.ui.screens.SettingsScreen
+import com.edvan.falat.ui.theme.AccentPalette
+import com.edvan.falat.ui.theme.FalaTAccent
 import com.edvan.falat.ui.theme.FalaTColors
 import com.edvan.falat.ui.theme.FalaTTheme
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -102,11 +104,15 @@ class MainActivity : ComponentActivity() {
         handleIncomingIntent(intent)
 
         setContent {
-            FalaTTheme {
+            val config by coordinator.config.collectAsState()
+            val accentPalette = remember(config.accentMode, config.accentPresetId, config.accentColorArgb) {
+                AccentPalette.resolveFromConfig(config)
+            }
+            FalaTTheme(accentColorArgb = accentPalette.primaryArgb) {
                 val state by coordinator.state.collectAsState()
-                val config by coordinator.config.collectAsState()
                 val history by coordinator.history.collectAsState()
                 val modelLoaded by coordinator.isModelLoaded.collectAsState()
+                val accent = FalaTAccent
                 val strings = remember(config.appLanguage) {
                     AppStrings.forContext(this@MainActivity, config.appLanguage)
                 }
@@ -152,16 +158,16 @@ class MainActivity : ComponentActivity() {
                                 snackbarData = data,
                                 containerColor = FalaTColors.SurfaceElevated,
                                 contentColor = FalaTColors.TextPrimary,
-                                actionColor = FalaTColors.PinkPrimary
+                                actionColor = accent.primary
                             )
                         }
                     },
                     bottomBar = {
                         NavigationBar(containerColor = FalaTColors.SurfaceCard) {
                             val itemColors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = FalaTColors.PinkPrimary,
-                                selectedTextColor = FalaTColors.PinkPrimary,
-                                indicatorColor = FalaTColors.PinkGlow,
+                                selectedIconColor = accent.primary,
+                                selectedTextColor = accent.primary,
+                                indicatorColor = accent.glow,
                                 unselectedIconColor = FalaTColors.TextSecondary,
                                 unselectedTextColor = FalaTColors.TextSecondary
                             )
@@ -230,6 +236,8 @@ class MainActivity : ComponentActivity() {
                                 modelLoaded = modelLoaded,
                                 overlayPermissionGranted = overlayAllowed,
                                 imeEnabled = imeEnabled,
+                                onSelectAccentPreset = { coordinator.updateAccentPreset(it) },
+                                onApplyCustomAccent = { coordinator.updateCustomAccentColor(it) },
                                 onSelectAppLanguage = { coordinator.updateAppLanguage(it) },
                                 onSelectLanguage = { coordinator.updateLanguage(it) },
                                 onStyleCleanChanged = { coordinator.updateStyleClean(it) },

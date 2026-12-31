@@ -33,6 +33,7 @@ import com.edvan.falat.data.AppStrings
 import com.edvan.falat.data.DictationSource
 import com.edvan.falat.data.DictationState
 import com.edvan.falat.data.FriendlyErrorMapper
+import com.edvan.falat.data.SpeechConfig
 import com.edvan.falat.data.SupportedLanguage
 import com.edvan.falat.engine.DictationCoordinator
 import com.edvan.falat.system.MemoryHealthLevel
@@ -40,6 +41,9 @@ import com.edvan.falat.system.ProcessMemoryReader
 import com.edvan.falat.system.ProcessMemorySnapshot
 import com.edvan.falat.system.RamBadgeEvaluation
 import com.edvan.falat.system.RamHealthClassifier
+import com.edvan.falat.ui.theme.AccentColorPalette
+import com.edvan.falat.ui.theme.AccentPalette
+import com.edvan.falat.ui.theme.AccentPreset
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -63,6 +67,7 @@ class FalaTImeService : InputMethodService() {
 
     internal var contentShell: LinearLayout? = null
     internal var topBarView: LinearLayout? = null
+    internal var logoView: ImageView? = null
     internal var settingsButton: ImageView? = null
     internal var langChip: TextView? = null
     internal var switchKeyboardButton: ImageView? = null
@@ -89,6 +94,8 @@ class FalaTImeService : InputMethodService() {
     private val ramDotBg = GradientDrawable().apply { shape = GradientDrawable.OVAL }
     private var lastRenderedRamMb: Int = Int.MIN_VALUE
     private var lastRenderedRamLevel: MemoryHealthLevel? = null
+    internal var activeAccent: AccentColorPalette = AccentPalette.paletteFor(AccentPreset.ROSE.argb)
+        private set
 
     internal val isRamPollingActive: Boolean
         get() = ramPollingJob?.isActive == true
@@ -115,7 +122,9 @@ class FalaTImeService : InputMethodService() {
     override fun onCreateInputView(): View {
         languageRowHolders.clear()
         isLanguagePickerVisible = false
-        currentStrings = AppStrings.forContext(this, coordinator.config.value.appLanguage)
+        val initialCfg = coordinator.config.value
+        activeAccent = AccentPalette.resolveFromConfig(initialCfg)
+        currentStrings = AppStrings.forContext(this, initialCfg.appLanguage)
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -151,10 +160,11 @@ class FalaTImeService : InputMethodService() {
         topBarView = topBar
 
         val logo = ImageView(this).apply {
-            setImageResource(R.drawable.ic_falat_mark)
+            setImageDrawable(AccentPalette.createTwoLayerMarkDrawable(this@FalaTImeService, activeAccent.primaryArgb))
             scaleType = ImageView.ScaleType.FIT_CENTER
             contentDescription = "FalaT"
         }
+        logoView = logo
         topBar.addView(logo, LinearLayout.LayoutParams(dp(22), dp(22)))
 
         val title = TextView(this).apply {
@@ -187,14 +197,14 @@ class FalaTImeService : InputMethodService() {
 
         val langView = TextView(this).apply {
             text = SupportedLanguage.fromCode(coordinator.config.value.languageCode).shortTag
-            setTextColor(Color.parseColor("#F43F8E"))
+            setTextColor(activeAccent.primaryArgb)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
             gravity = Gravity.CENTER
             setPadding(dp(10), dp(5), dp(10), dp(5))
             background = GradientDrawable().apply {
                 cornerRadius = dp(11).toFloat()
                 setColor(Color.parseColor("#1A1D29"))
-                setStroke(1, Color.parseColor("#F43F8E"))
+                setStroke(1, activeAccent.primaryArgb)
             }
             setOnClickListener { toggleLanguagePicker() }
         }
@@ -267,7 +277,9 @@ class FalaTImeService : InputMethodService() {
         )
 
         // Organic 60fps canvas waveform inside fixed 38dp row
-        val waveView = VoiceWaveView(this)
+        val waveView = VoiceWaveView(this).apply {
+            setAccentColor(activeAccent.primaryArgb)
+        }
         voiceWaveView = waveView
         centerContent.addView(
             waveView,
@@ -284,7 +296,7 @@ class FalaTImeService : InputMethodService() {
             setPadding(dp(20), 0, dp(20), 0)
             background = GradientDrawable().apply {
                 cornerRadius = dp(25).toFloat()
-                setColor(Color.parseColor("#F43F8E"))
+                setColor(activeAccent.primaryArgb)
             }
             setOnClickListener { handleImeMicTap() }
         }
@@ -292,7 +304,7 @@ class FalaTImeService : InputMethodService() {
 
         val spinner = ProgressBar(this, null, android.R.attr.progressBarStyleSmall).apply {
             isIndeterminate = true
-            indeterminateTintList = ColorStateList.valueOf(Color.WHITE)
+            indeterminateTintList = ColorStateList.valueOf(activeAccent.onPrimaryArgb)
             visibility = View.GONE
         }
         micSpinner = spinner
@@ -303,7 +315,7 @@ class FalaTImeService : InputMethodService() {
 
         val micLabel = TextView(this).apply {
             text = currentStrings.imeTapToSpeakCta
-            setTextColor(Color.WHITE)
+            setTextColor(activeAccent.onPrimaryArgb)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f)
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
@@ -681,13 +693,7 @@ class FalaTImeService : InputMethodService() {
         isLanguagePickerVisible = visible
         centerCardView?.visibility = if (visible) View.GONE else View.VISIBLE
         languagePickerPanel?.visibility = if (visible) View.VISIBLE else View.GONE
-        (langChip?.background as? GradientDrawable)?.apply {
-            setColor(Color.parseColor(if (visible) "#2D1122" else "#1A1D29"))
-            setStroke(
-                dp(1).coerceAtLeast(1),
-                Color.parseColor(if (visible) "#FF2E88" else "#F43F8E")
-            )
-        }
+        updateLangChipStyle()
         if (visible) {
             val activeCode = coordinator.config.value.languageCode
             updateLanguagePickerSelection(activeCode)
@@ -740,7 +746,7 @@ class FalaTImeService : InputMethodService() {
             text = "✓"
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
             typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.parseColor("#FF2E88"))
+            setTextColor(activeAccent.primaryArgb)
             gravity = Gravity.CENTER
         }
         row.addView(check, LinearLayout.LayoutParams(dp(20), LinearLayout.LayoutParams.WRAP_CONTENT))
@@ -760,7 +766,33 @@ class FalaTImeService : InputMethodService() {
         setLanguagePickerVisible(false)
     }
 
-    private fun syncLanguageUi(languageCode: String, appLanguageCode: String = coordinator.config.value.appLanguage) {
+    private fun updateLangChipStyle() {
+        val chip = langChip ?: return
+        chip.setTextColor(activeAccent.primaryArgb)
+        val bg = (chip.background as? GradientDrawable) ?: GradientDrawable().also { chip.background = it }
+        bg.cornerRadius = dp(11).toFloat()
+        bg.setColor(
+            if (isLanguagePickerVisible) {
+                AccentPalette.withAlpha(activeAccent.primaryArgb, 0x28)
+            } else {
+                Color.parseColor("#1A1D29")
+            }
+        )
+        bg.setStroke(dp(1).coerceAtLeast(1), activeAccent.primaryArgb)
+    }
+
+    private fun applyAccentTheme(cfg: SpeechConfig) {
+        val next = AccentPalette.resolveFromConfig(cfg)
+        activeAccent = next
+        logoView?.setImageDrawable(AccentPalette.createTwoLayerMarkDrawable(this, next.primaryArgb))
+        voiceWaveView?.setAccentColor(next.primaryArgb)
+        updateLangChipStyle()
+    }
+
+    private fun syncLanguageUi(
+        languageCode: String,
+        appLanguageCode: String = coordinator.config.value.appLanguage
+    ) {
         currentStrings = AppStrings.forContext(this, appLanguageCode)
         val activeLang = SupportedLanguage.fromCode(languageCode)
         langChip?.text = activeLang.shortTag
@@ -780,28 +812,32 @@ class FalaTImeService : InputMethodService() {
 
     private fun updateLanguagePickerSelection(languageCode: String) {
         val activeLang = SupportedLanguage.fromCode(languageCode)
+        val primaryArgb = activeAccent.primaryArgb
+        val onPrimaryArgb = activeAccent.onPrimaryArgb
+        val selectedSurface = AccentPalette.withAlpha(primaryArgb, 0x24)
         languageRowHolders.forEach { holder ->
             val selected = holder.language == activeLang
             holder.nameView.text = holder.language.displayName(currentStrings.locale)
             holder.container.background = GradientDrawable().apply {
                 cornerRadius = dp(12).toFloat()
-                setColor(Color.parseColor(if (selected) "#2D1122" else "#181B27"))
+                setColor(if (selected) selectedSurface else Color.parseColor("#181B27"))
                 setStroke(
                     dp(1).coerceAtLeast(1),
-                    Color.parseColor(if (selected) "#FF2E88" else "#23273A")
+                    if (selected) primaryArgb else Color.parseColor("#23273A")
                 )
             }
             holder.badgeView.background = GradientDrawable().apply {
                 cornerRadius = dp(8).toFloat()
-                setColor(Color.parseColor(if (selected) "#FF2E88" else "#23273B"))
+                setColor(if (selected) primaryArgb else Color.parseColor("#23273B"))
             }
             holder.badgeView.setTextColor(
-                Color.parseColor(if (selected) "#FFFFFF" else "#FF5CA8")
+                if (selected) onPrimaryArgb else primaryArgb
             )
             holder.nameView.setTextColor(
-                Color.parseColor(if (selected) "#FF66A8" else "#E2E8F0")
+                if (selected) primaryArgb else Color.parseColor("#E2E8F0")
             )
             holder.nameView.typeface = if (selected) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+            holder.checkView.setTextColor(primaryArgb)
             holder.checkView.visibility = if (selected) View.VISIBLE else View.INVISIBLE
         }
     }
@@ -810,6 +846,7 @@ class FalaTImeService : InputMethodService() {
         configJob?.cancel()
         configJob = imeScope.launch {
             coordinator.config.collect { cfg ->
+                applyAccentTheme(cfg)
                 syncLanguageUi(cfg.languageCode, cfg.appLanguage)
             }
         }
@@ -881,6 +918,13 @@ class FalaTImeService : InputMethodService() {
     }
 
     private fun renderDictationState(state: DictationState) {
+        val idleFill = activeAccent.primaryArgb
+        val idleContent = activeAccent.onPrimaryArgb
+        val listeningFill = activeAccent.primaryDarkArgb
+        val listeningContent = AccentPalette.onPrimaryArgb(listeningFill)
+        val busyFill = AccentPalette.darkenArgb(activeAccent.primaryArgb, 0.50f)
+        val busyContent = AccentPalette.onPrimaryArgb(busyFill)
+
         when (state) {
             DictationState.Idle -> {
                 statusLabel?.text = currentStrings.imeTapToSpeakHint
@@ -888,7 +932,8 @@ class FalaTImeService : InputMethodService() {
                 statusLabel?.visibility = View.VISIBLE
                 applyActionButtonState(
                     label = currentStrings.imeTapToSpeakCta,
-                    colorHex = "#F43F8E",
+                    fillArgb = idleFill,
+                    contentArgb = idleContent,
                     locked = false
                 )
                 voiceWaveView?.updateState(listening = false, busy = false, level = 0f)
@@ -899,7 +944,8 @@ class FalaTImeService : InputMethodService() {
                 statusLabel?.visibility = View.VISIBLE
                 applyActionButtonState(
                     label = currentStrings.preparing,
-                    colorHex = "#831843",
+                    fillArgb = busyFill,
+                    contentArgb = busyContent,
                     locked = true
                 )
                 voiceWaveView?.updateState(listening = false, busy = true, level = 0f)
@@ -913,7 +959,8 @@ class FalaTImeService : InputMethodService() {
                 statusLabel?.visibility = View.VISIBLE
                 applyActionButtonState(
                     label = currentStrings.imeStopTranscribeCta,
-                    colorHex = "#EC4899",
+                    fillArgb = listeningFill,
+                    contentArgb = listeningContent,
                     locked = false
                 )
                 voiceWaveView?.updateState(listening = true, busy = false, level = state.level)
@@ -923,7 +970,8 @@ class FalaTImeService : InputMethodService() {
                 statusLabel?.visibility = View.INVISIBLE
                 applyActionButtonState(
                     label = currentStrings.transcribing,
-                    colorHex = "#831843",
+                    fillArgb = busyFill,
+                    contentArgb = busyContent,
                     locked = true
                 )
                 voiceWaveView?.updateState(listening = false, busy = true, level = 0f)
@@ -939,7 +987,8 @@ class FalaTImeService : InputMethodService() {
                 statusLabel?.visibility = View.VISIBLE
                 applyActionButtonState(
                     label = currentStrings.imeTapToSpeakCta,
-                    colorHex = "#F43F8E",
+                    fillArgb = idleFill,
+                    contentArgb = idleContent,
                     locked = false
                 )
                 voiceWaveView?.updateState(listening = false, busy = false, level = 0f)
@@ -950,7 +999,8 @@ class FalaTImeService : InputMethodService() {
                 statusLabel?.visibility = View.VISIBLE
                 applyActionButtonState(
                     label = currentStrings.imeTapToSpeakCta,
-                    colorHex = "#F43F8E",
+                    fillArgb = idleFill,
+                    contentArgb = idleContent,
                     locked = false
                 )
                 voiceWaveView?.updateState(listening = false, busy = false, level = 0f)
@@ -958,14 +1008,16 @@ class FalaTImeService : InputMethodService() {
         }
     }
 
-    private fun applyActionButtonState(label: String, colorHex: String, locked: Boolean) {
+    private fun applyActionButtonState(label: String, fillArgb: Int, contentArgb: Int, locked: Boolean) {
         micButtonLabel?.text = label
+        micButtonLabel?.setTextColor(contentArgb)
+        micSpinner?.indeterminateTintList = ColorStateList.valueOf(contentArgb)
         micSpinner?.visibility = if (locked) View.VISIBLE else View.GONE
         micActionContainer?.apply {
             isEnabled = !locked
             isClickable = !locked
             alpha = if (locked) 0.88f else 1.0f
-            (background as? GradientDrawable)?.setColor(Color.parseColor(colorHex))
+            (background as? GradientDrawable)?.setColor(fillArgb)
         }
     }
 

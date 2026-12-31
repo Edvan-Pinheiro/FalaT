@@ -1,5 +1,8 @@
 package com.edvan.falat.data
 
+import com.edvan.falat.ui.theme.AccentPalette
+import com.edvan.falat.ui.theme.AccentPreset
+
 /** Supported offline speech recognition language options verified in Cohere Transcribe 2.0 Nano. */
 enum class SupportedLanguage(val code: String, val label: String, val shortTag: String) {
     AUTO("auto", "Automático (Detectar)", "AUTO"),
@@ -74,6 +77,9 @@ enum class DictationSource(val label: String) {
 data class SpeechConfig(
     val appLanguage: String = AppLanguage.SYSTEM.code,
     val languageCode: String = SupportedLanguage.PORTUGUESE.code,
+    val accentMode: String = AccentPalette.MODE_PRESET,
+    val accentPresetId: String = AccentPreset.ROSE.id,
+    val accentColorArgb: Int = AccentPreset.ROSE.argb,
     val transcriptStyleClean: Boolean = true,
     val vadAutoStopEnabled: Boolean = false,
     val vadSilenceMs: Int = 1200,

@@ -1,0 +1,4 @@
+FalaT v1.3.0 (código de versão 8):
+- Seletor Accent Color no topo de Ajustes com 6 presets oficiais (Rosa FalaT, Azul Suave, Verde Suave, Laranja Suave, Lavanda Suave e Cinza Neutro) mais seletor HSV personalizado para escolher qualquer cor.
+- Aplicação instantânea sem reiniciar em toda a interface Compose, Teclado de Voz (IME), Bolha Flutuante e notificação, com contraste WCAG automático para cores claras.
+- Ícone de 2 camadas (T + megafone brancos + ondas coloridas) e troca dinâmica do ícone no launcher via activity-alias.

@@ -28,6 +28,8 @@ import com.edvan.falat.service.OverlayDictationService
 import com.edvan.falat.system.ClipboardHelper
 import com.edvan.falat.system.MemoryHealthLevel
 import com.edvan.falat.system.RamBadgeEvaluation
+import com.edvan.falat.ui.theme.AccentPalette
+import com.edvan.falat.ui.theme.AccentPreset
 import java.util.Locale
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -335,6 +337,9 @@ class FalaTRobolectricTest {
         assertFalse(defaultCfg.floatingBubbleEnabled)
         assertFalse(defaultCfg.fixedNotificationEnabled)
         assertEquals(5, defaultCfg.historyLimit)
+        assertEquals(AccentPalette.MODE_PRESET, defaultCfg.accentMode)
+        assertEquals(AccentPreset.ROSE.id, defaultCfg.accentPresetId)
+        assertEquals(AccentPreset.ROSE.argb, defaultCfg.accentColorArgb)
 
         val ctx = ApplicationProvider.getApplicationContext<FalaTApp>()
         val freshPrefsCfg = SpeechPreferences(ctx).configFlow.first()
@@ -346,6 +351,9 @@ class FalaTRobolectricTest {
         assertFalse(freshPrefsCfg.floatingBubbleEnabled)
         assertFalse(freshPrefsCfg.fixedNotificationEnabled)
         assertEquals(5, freshPrefsCfg.historyLimit)
+        assertEquals(AccentPalette.MODE_PRESET, freshPrefsCfg.accentMode)
+        assertEquals(AccentPreset.ROSE.id, freshPrefsCfg.accentPresetId)
+        assertEquals(AccentPreset.ROSE.argb, freshPrefsCfg.accentColorArgb)
     }
 
     @Test
